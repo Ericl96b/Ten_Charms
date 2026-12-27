@@ -1,4 +1,4 @@
 {
-  "why": "Change Request 05 §4.1: with Dev Mode off, zero image differences on every screen, with no exceptions. The Tower update's masks (map-topbar, stats-tower, howto-tower) were for its own branch and are not needed here, since the baseline was captured after it.",
+  "why": "Every screen must match the baseline exactly, with no exceptions. The Tower update's masks (map-topbar, stats-tower, howto-tower) were for its own branch and are no longer needed, since the baseline was captured after it.",
   "tags": []
 }

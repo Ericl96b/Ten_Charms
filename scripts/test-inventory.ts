@@ -49,7 +49,7 @@ export function compareList(inventory: Row[], listed: Ran[]): string[] {
 
 /**
  * Tests that compare against files kept only in private/, which isn't on every machine, and the folder each needs.
- * Where that folder is missing they skip, and the user agreed that this skip isn't a failure (Change Request 05).
+ * Where that folder is missing they skip, and the user agreed that this skip isn't a failure.
  */
 export const NEEDS_PRIVATE: Readonly<Record<string, string>> = { '24-tower-art-parity.spec.ts': 'private/mockups/tower/svg' };
 
