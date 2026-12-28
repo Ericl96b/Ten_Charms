@@ -5,20 +5,19 @@ import { h } from '../dom.ts';
 import { SOFT, animate, burst, center, fx, motion } from '../fx/motion.ts';
 import { rectOf } from '../dom.ts';
 import { track } from './ambient.ts';
+import { fill, type Frame } from './paint.ts';
 
-const SHAPE = 'M12 21.2C11.4 20.8 2.5 14.9 2.5 8.6 2.5 5.3 5 3 8 3c1.8 0 3.2.9 4 2.2C12.8 3.9 14.2 3 16 3c3 0 5.5 2.3 5.5 5.6 0 6.3-8.9 12.2-9.5 12.6Z';
-let uid = 0;
+/** The drawing's box fills the heart's, and its margins hang out a little. */
+const FRAME: Frame = [-3.33, -3.33, 106.67, 106.67];
 
-export function heartSvg(full: boolean): string {
-  if (!full) return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SHAPE}" fill="none" stroke="#EBA9BC" stroke-width="1.3" stroke-dasharray="1.6 1.4" stroke-linecap="round"/></svg>`;
-  const id = `hg${++uid}`;
-  return `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7A3BC"/><stop offset=".55" stop-color="#E8789A"/><stop offset="1" stop-color="#C7406E"/></linearGradient></defs><path d="${SHAPE}" fill="url(#${id})" stroke="#D9A441" stroke-width="1.4"/><path d="M6.4 6.2c-1 .6-1.6 1.6-1.6 2.8" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" opacity=".85"/></svg>`;
+export function heartEl(full: boolean): HTMLElement {
+  return fill(h('i.heart-pic'), [{ name: full ? 'heart-full' : 'heart-empty', frame: FRAME }]);
 }
 
 /** A row of three hearts. The last one left pulses gently. */
 export function heartsRow(count: number, cls = ''): HTMLElement {
   const row = h(`div.hearts${cls ? `.${cls}` : ''}`, { 'data-testid': 'hearts', 'data-hearts': String(count), 'aria-label': `${count} of ${TOWER_HEARTS} hearts` });
-  for (let i = 0; i < TOWER_HEARTS; i++) row.append(h('span.heart', { class: i < count ? 'full' : 'empty', html: heartSvg(i < count) }));
+  for (let i = 0; i < TOWER_HEARTS; i++) row.append(h('span.heart', { class: i < count ? 'full' : 'empty' }, heartEl(i < count)));
   pulseLast(row);
   return row;
 }
@@ -38,18 +37,17 @@ export async function crackHeart(row: HTMLElement, index: number): Promise<void>
   sfx('heartCrack');
   const done = () => {
     el.className = 'heart empty';
-    el.innerHTML = heartSvg(false);
+    el.replaceChildren(heartEl(false));
     row.dataset.hearts = String(row.querySelectorAll('.heart.full').length);
     row.setAttribute('aria-label', `${row.dataset.hearts} of ${TOWER_HEARTS} hearts`);
     pulseLast(row);
   };
   if (motion.reduced) { done(); return; }
   const halves = h('span.heart-halves', null,
-    h('span.half.l', { html: heartSvg(true) }),
-    h('span.half.r', { html: heartSvg(true) }),
+    h('span.half.l', null, heartEl(true)),
+    h('span.half.r', null, heartEl(true)),
   );
-  el.innerHTML = '';
-  el.append(halves);
+  el.replaceChildren(halves);
   const [l, r] = [...halves.children] as HTMLElement[];
   const c = center(rectOf(el));
   burst(c.x, c.y, 8, ['petal'], 40);
@@ -67,7 +65,7 @@ export async function refillHeart(row: HTMLElement, index: number): Promise<void
   fx('tower.heartBack');
   sfx('heartBack');
   el.className = 'heart full';
-  el.innerHTML = heartSvg(true);
+  el.replaceChildren(heartEl(true));
   row.dataset.hearts = String(row.querySelectorAll('.heart.full').length);
   row.setAttribute('aria-label', `${row.dataset.hearts} of ${TOWER_HEARTS} hearts`);
   pulseLast(row);

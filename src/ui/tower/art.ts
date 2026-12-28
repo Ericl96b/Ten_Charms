@@ -1,28 +1,39 @@
-// The tower drawn as vectors from the approved art (TOWER_SPEC.md §6). The pieces live in public/art/tower-kit.json,
-// lifted from the reference SVGs; this file only chooses and places them. Every floor's look is fixed by its number.
-// Pure string building, so it runs in tests without a browser.
+// How the tower is put together from its drawn pictures (TOWER_SPEC.md §6). public/art/kit.json lists the pictures; this
+// file only chooses and places them, and paint.ts draws them. Every floor's look is fixed by its number.
+// No browser code, so it runs in tests.
 import { createRng, shuffle } from '../../engine/rng.ts';
 
-export type KitPiece = { svg: string; dy: number; derived?: boolean };
+/** Left, top, width and height, in a picture's own pixels. */
+export type Box = [number, number, number, number];
+export type KitPiece = {
+  /** Under public/art/. */
+  file: string;
+  /** Where the picture's corner lies from the piece's own 0, 0, in its pixels, and its size. */
+  x: number; y: number; w: number; h: number;
+  /** The full size, for a picture whose empty edges were cut off. */
+  canvas?: [number, number];
+  /** A side line's x, unit by unit from the floor's top down: the wall is cut along it. */
+  clip?: number[];
+  glass?: Box;
+  boxes?: { crown: Box; door: Box; banners: Box[]; roses: Box[] };
+};
 export type TowerKit = {
-  defs: string;
-  bands: { h: number; svg: string; from: string }[];
-  guardianBand: { h: number; svg: string };
-  ledges: { pink: string; lav: string; gold: string };
-  windows: Record<WindowDesign, { lit: KitPiece; dark: KitPiece }>;
-  guardian: string;
-  decor: { from: string; svg: string }[];
-  top: string;
-  roof: string;
-  base: string;
-  wholeDecor: string;
-  cage: string;
-  crossroads: { below: string; above: string; tower: string; viewBox: string };
+  /** Pixels in the tower's pictures for one unit. */
+  scale: number;
+  bands: string[];
+  decor: string[];
+  windowDy: Record<WindowDesign, { lit: number; dark: number }>;
+  /** The floors whose vines are cut short at the tower's foot. */
+  footVines: number[];
+  /** Where the long vines end in a bare stem, from their floor's top; a leaf goes there. */
+  stemTips: Record<string, [number, number]>;
+  crossroads: { tower: string; viewBox: string; skyAbove: number };
   refs: {
     floors35to41: Record<string, { band: number | null; top: number; h: number; window: { design: WindowDesign; state: 'lit' | 'dark'; x: number } | null; decor: number | null }>;
     whole: { viewBox: string; floorsTop: number; floors: number };
     cage: { viewBox: string };
   };
+  pieces: Record<string, KitPiece>;
 };
 
 export const WINDOW_DESIGNS = ['arched', 'shuttered', 'rose', 'balcony', 'lancets', 'lantern'] as const;
@@ -85,110 +96,156 @@ export function floorState(n: number, current: number): FloorState {
   return n < current ? 'climbed' : n === current ? 'current' : 'ahead';
 }
 
-/** A jittered outline down one edge of the tower, never ruler-straight. */
-function edge(side: -1 | 1, top: number, height: number, seed: number): string {
-  const rng = createRng(ART_SEED, 0x20000000 + seed);
-  let d = `M${side * 100} ${top}`;
-  for (let y = 0; y <= height; y += 6) d += ` L${(side * (100 + (rng.below(15) - 4) / 10)).toFixed(1)} ${top + y}`;
-  return `<path d="${d}" fill="none" stroke="#D9A5AF" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/>`;
-}
-
-const at = (y: number, svg: string) => `<g transform="translate(0 ${round(y)})">${svg}</g>`;
 const round = (v: number) => Math.round(v * 10) / 10;
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** Which drawing of a repeated part a floor gets, so that neighbours differ. */
+const VARIANT = {
+  shadeRight: (n: number) => 'abc'[n % 3], shadeLeft: (n: number) => 'abc'[(n + Math.floor(n / 3)) % 3],
+  edgeRight: (n: number) => 'abcd'[n % 4], edgeLeft: (n: number) => 'abc'[(n + Math.floor(n / 3) + 1) % 3],
+  pink: (n: number) => 'abc'[n % 3], lav: (n: number) => 'ab'[n % 2],
+};
+/** Vines that hang over the ledge above them: one picture for each kind of ledge. */
+const HANGING = [2, 3, 7, 8, 10, 11];
+/** Vines whose roses lie over every other vine: their lower part is drawn last. */
+const ROSES_LAST = [7, 10];
+const ROSES_FROM = 50;
+/** The middle of the gold pole beside the tower. */
+export const POLE_X = 106.3;
+/** How far the pole goes down below floor 1, into the ground behind the right bush. */
+export const POLE_FOOT = 126;
+/** How far the foot's picture reaches below floor 1. */
+export const FOOT_H = 152;
+/** The width shown: the tower with its vines, and with the bushes at its foot. */
+export const ART_W = 220;
+export const FOOT_W = 300;
 
 export type StripOptions = {
   /** Replaces the look chosen by number, for drawing the reference floors exactly. */
   looks?: Partial<Record<number, Partial<FloorLook>>>;
   /** Forces a floor's lit or dark state, for the same reason. */
   states?: Partial<Record<number, 'lit' | 'dark'>>;
+  /** Adds the tower's foot below floor 1. */
+  foot?: boolean;
+  /** Leaves room for the pole at POLE_X: the foot's wall ends there, and the right bush is a layer of its own. */
+  pole?: boolean;
+};
+
+/** One picture in the strip, in tower units: x from -100 to 100, y from 0 at the top down. */
+export type Part = {
+  piece: string;
+  x: number;
+  y: number;
+  /** The floor it belongs to; 0 for the tower's foot. */
+  floor: number;
+  /** The vines lie over the window's glow, and the right bush over the pole. */
+  layer: 'behind' | 'vines' | 'bush';
+  /** A wall is cut along its side lines and shaded at both sides; it runs on a little under its neighbours. */
+  wall?: { h: number; flip: boolean; over: boolean; under: boolean; shades: string[]; sides: string[] };
+  /** Draws only what lies left of, right of, above or below this many units. */
+  left?: number; right?: number; above?: number; below?: number;
 };
 
 export type Strip = {
-  /** SVG content in tower units: x from -100 to 100, y from 0 down. */
-  svg: string;
+  /** Back to front, within each layer. */
+  parts: Part[];
   height: number;
   /** Each floor's top, in the strip's units. */
   tops: Map<number, number>;
 };
 
-/** Floors `low` to `high`, the highest at the top, drawn in the references' order: stone, edges, ledges, windows, vines. */
+/** Floors `low` to `high`, the highest at the top: stone, side lines, fringes, ledges, windows, vines. */
 export function towerStrip(kit: TowerKit, low: number, high: number, current: number, opts: StripOptions = {}): Strip {
   const floors: number[] = [];
   for (let n = high; n >= low; n--) floors.push(n);
   const tops = new Map<number, number>();
-  let y = 0;
-  for (const n of floors) { tops.set(n, y); y += floorHeight(n); }
-  const height = y;
-  const look = (n: number): FloorLook => ({ ...floorLook(n, kit), ...(opts.looks?.[n] ?? {}) });
-  const parts: string[] = [];
-  for (const n of floors) {
+  let height = 0;
+  for (const n of floors) { tops.set(n, height); height += floorHeight(n); }
+  const seen = new Map<number, FloorLook>();
+  const look = (n: number): FloorLook => {
+    let l = seen.get(n);
+    if (!l) seen.set(n, l = { ...floorLook(n, kit), ...(opts.looks?.[n] ?? {}) });
+    return l;
+  };
+  /** Two floors in a row with the same wall: the upper one is drawn as its mirror image. */
+  const mirrored = (n: number): boolean => n > 1 && !look(n).guardian && look(n - 1).band === look(n).band && !mirrored(n - 1);
+  const foot = !!opts.foot && low === 1;
+  const parts: Part[] = [];
+  const add = (floor: number, piece: string, y: number, more: Partial<Part> = {}) => parts.push({ piece, x: 0, y, floor, layer: 'behind', ...more });
+  // The ledge under a floor is lavender where it touches a Guardian floor, with a gold line on top, and under floor 1.
+  const lavender = (n: number) => n === 1 || isGuardian(n) || isGuardian(n - 1);
+  const ledge = (n: number) => (lavender(n) ? `ledge-lav.${VARIANT.lav(n)}` : `ledge-pink.${VARIANT.pink(n)}`);
+
+  for (const [i, n] of floors.entries()) {
     const l = look(n);
-    parts.push(at(tops.get(n)!, l.guardian ? kit.guardianBand.svg : kit.bands[l.band].svg));
+    // One wall can't be mirrored without showing it, so it has a second drawing.
+    const twin = mirrored(n);
+    const second = twin && l.band === 3;
+    add(n, l.guardian ? 'band-guardian' : `${kit.bands[l.band]}${second ? 'b' : ''}`, tops.get(n)!, {
+      wall: {
+        h: floorHeight(n), flip: twin && !second, over: i > 0, under: i < floors.length - 1,
+        shades: l.guardian ? ['shade-full-guardian-right', 'shade-full-guardian-left'] : [`shade-full-right.${VARIANT.shadeRight(n)}`, `shade-full-left.${VARIANT.shadeLeft(n)}`],
+        sides: l.guardian ? ['edge-full-guardian-right', 'edge-full-guardian-left'] : [`edge-full-right.${VARIANT.edgeRight(n)}`, `edge-full-left.${VARIANT.edgeLeft(n)}`],
+      },
+    });
   }
-  parts.push(edge(1, 0, height, low * 7 + high), edge(-1, 0, height, low * 11 + high));
+  if (foot) {
+    add(0, 'foot', height, opts.pole ? { right: POLE_X } : {});
+    if (opts.pole) add(0, 'foot-bush-right', height, { left: POLE_X });
+  }
+  for (const wall of parts.filter((p) => p.wall)) for (const side of wall.wall!.sides) add(wall.floor, side, wall.y);
+  for (const n of floors.slice(1).reverse()) {
+    add(n, lavender(n + 1) ? (isGuardian(n) ? 'fringe-lav.guardian' : 'fringe-lav') : `fringe-pink.${'bc'[n % 2]}`, tops.get(n)!);
+  }
   for (const n of floors) {
-    // The ledge under a floor is lavender where it touches a Guardian floor, with a gold line on top.
     const bottom = tops.get(n)! + floorHeight(n);
-    const lav = isGuardian(n) || isGuardian(n - 1);
-    parts.push(at(bottom, lav ? kit.ledges.lav : kit.ledges.pink));
-    if (lav) parts.push(at(bottom - 1, kit.ledges.gold));
+    const name = ledge(n);
+    add(n, name, bottom);
+    if (lavender(n)) add(n, `ledge-gold.${name.slice(-1)}`, bottom - 1);
   }
   for (const n of floors) {
     const l = look(n);
     const top = tops.get(n)!;
-    if (l.guardian) { parts.push(at(top, kit.guardian)); continue; }
+    if (l.guardian) { add(n, 'guardian-door', top); continue; }
     const state = opts.states?.[n] ?? (floorState(n, current) === 'ahead' ? 'dark' : 'lit');
-    const w = kit.windows[l.design!][state];
-    parts.push(`<g transform="translate(${round(l.x)} ${round(top + w.dy)})">${w.svg}</g>`);
+    add(n, `window-${l.design}-${state}`, round(top + kit.windowDy[l.design!][state]), { x: round(l.x) });
   }
+  const last: Part[] = [];
   for (const n of floors) {
-    const l = look(n);
-    if (l.decor !== null) parts.push(at(tops.get(n)!, kit.decor[l.decor].svg));
+    const { decor } = look(n);
+    if (decor === null) continue;
+    const y = tops.get(n)!;
+    const cut = foot && kit.footVines.includes(n);
+    const name = cut ? `foot-vine-${n}` : HANGING.includes(decor) ? `${kit.decor[decor]}.${lavender(n + 1) ? 'lav' : 'pink'}` : kit.decor[decor];
+    const vine: Part = { piece: name, x: 0, y, floor: n, layer: 'vines' };
+    if (!ROSES_LAST.includes(decor)) parts.push(vine);
+    else {
+      parts.push({ ...vine, below: ROSES_FROM });
+      last.push({ ...vine, above: ROSES_FROM });
+    }
+    const tip = kit.stemTips[`vine-${two(decor)}`];
+    if (tip && !cut) add(n, 'stem-leaf', y + tip[1], { x: tip[0], layer: 'vines' });
   }
-  return { svg: parts.join(''), height, tops };
+  parts.push(...last);
+  if (foot) {
+    add(0, 'foot-gold-over', height - 1, { layer: 'vines' });
+    if (opts.pole) add(0, 'foot-bush-right', height, { layer: 'bush' });
+  }
+  return { parts, height, tops };
 }
 
-/** A whole SVG document, ready for an image. */
-export function svgDoc(kit: TowerKit, viewBox: string, content: string, w?: number, h?: number): string {
-  const size = w && h ? ` width="${w}" height="${h}"` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"${size}><defs>${kit.defs}</defs>${content}</svg>`;
+/** The whole tower, from its foot to its flag: one picture (§6.6). */
+export function wholeTower(kit: TowerKit): { piece: string; viewBox: string } {
+  return { piece: 'whole', viewBox: kit.refs.whole.viewBox };
 }
 
-export function svgUrl(svg: string): string {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
-/** The six floors of the whole tower as the reference draws them: one of each design, all lit. */
-const WHOLE_FLOORS: Partial<FloorLook>[] = [
-  { design: 'arched', x: -0.8 }, { design: 'shuttered', x: -18.1 }, { design: 'rose', x: -20.6 },
-  { design: 'balcony', x: 5.2 }, { design: 'lancets', x: -12 }, { design: 'lantern', x: -15.7 },
-];
-
-/** The whole tower: roof, top room, six floors and the base (§6.6), in the reference's own coordinates. */
-export function wholeTower(kit: TowerKit): { svg: string; viewBox: string } {
-  const firstWholeBand = kit.bands.findIndex((b) => b.from === 'tower-whole');
-  const firstWholeDecor = kit.decor.findIndex((d) => d.from.startsWith('whole'));
-  const looks: Record<number, Partial<FloorLook>> = {};
-  WHOLE_FLOORS.forEach((l, i) => {
-    const n = 6 - i;
-    looks[n] = { ...l, guardian: false, band: firstWholeBand + i, decor: firstWholeDecor >= 0 ? firstWholeDecor + i : null };
-  });
-  // Floors 1 to 6 stand in for any six ordinary floors; none of them is a Guardian floor.
-  const strip = towerStrip(kit, 1, 6, 7, { looks });
-  const svg = kit.top + `<g transform="translate(0 ${kit.refs.whole.floorsTop})">${strip.svg}</g>` + kit.base + kit.wholeDecor + kit.roof;
-  return { svg, viewBox: kit.refs.whole.viewBox };
-}
-
-/** The Crossroads scene: the sky, hills, paths, gate and signs, with the whole tower on its hill (§2.5). */
-export function crossroadsScene(kit: TowerKit): { svg: string; viewBox: string } {
-  const tower = wholeTower(kit).svg;
-  return { svg: `${kit.crossroads.below}<g transform="${kit.crossroads.tower}">${tower}</g>${kit.crossroads.above}`, viewBox: kit.crossroads.viewBox };
-}
-
-/** The birdcage lift (§6.7). */
-export function cageArt(kit: TowerKit): { svg: string; viewBox: string } {
-  return { svg: kit.cage, viewBox: kit.refs.cage.viewBox };
-}
+/** The words on the Crossroads' blank sign boards, in the scene's units, with the little arrow to the north. */
+export const SIGN_WORDS = '<g font-family="var(--display)" font-weight="800" fill="#5B2340" text-anchor="middle">'
+  + '<g transform="translate(130 251.85) rotate(-4)"><text x="0" y="-19" font-size="13">Map 3</text>'
+  + '<text x="0" y="-7" font-family="var(--ui)" font-size="7.2" letter-spacing="1.4" fill="#5B2340">COMING SOON</text></g>'
+  + '<g transform="translate(150 438)"><g transform="rotate(-6 0 -44)"><text x="-12" y="-40.5" font-size="9.4">The Tower</text></g>'
+  + '<g transform="rotate(3 0 -24)"><path d="M-27 -20 v-9 M-30.5 -25.5 l3.5 -3.5 3.5 3.5" fill="none" stroke="#5B2340" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
+  + '<text x="-3" y="-20.6" font-size="9.4">Map 3</text></g></g></g>';
 
 /** The reference floors 35 to 41 exactly as drawn, for checking the art against them. */
 export function referenceStrip(kit: TowerKit): Strip {
@@ -206,9 +263,9 @@ export function referenceStrip(kit: TowerKit): Strip {
 
 let loading: Promise<TowerKit> | null = null;
 
-/** The kit, fetched once and kept. The service worker precaches it with the rest of the game. */
+/** The kit, fetched once and kept. The service worker precaches it and its pictures with the rest of the game. */
 export function loadKit(): Promise<TowerKit> {
-  loading ??= fetch('art/tower-kit.json').then((r) => {
+  loading ??= fetch('art/kit.json').then((r) => {
     if (!r.ok) throw new Error(`tower art ${r.status}`);
     return r.json() as Promise<TowerKit>;
   }).catch((e) => { loading = null; throw e; });

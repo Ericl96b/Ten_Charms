@@ -51,7 +51,7 @@ export function compareList(inventory: Row[], listed: Ran[]): string[] {
  * Tests that compare against files kept only in private/, which isn't on every machine, and the folder each needs.
  * Where that folder is missing they skip, and the user agreed that this skip isn't a failure.
  */
-export const NEEDS_PRIVATE: Readonly<Record<string, string>> = { '24-tower-art-parity.spec.ts': 'private/mockups/tower/svg' };
+export const NEEDS_PRIVATE: Readonly<Record<string, string>> = { '24-tower-art-parity.spec.ts': 'private/art-overhaul/review/stop2/references-set2' };
 
 /** True if this skip is only because the private files its test needs aren't on this machine. */
 function privateSkip(file: string, has: (path: string) => boolean): boolean {

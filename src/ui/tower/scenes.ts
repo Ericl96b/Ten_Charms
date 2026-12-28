@@ -5,45 +5,43 @@ import { h } from '../dom.ts';
 import { SOFT, SPRING, animate, finishAll, fx, motion } from '../fx/motion.ts';
 import { skyName, tierOf } from '../../meta/tower.ts';
 import { ambientLife } from './ambient.ts';
-import { cageArt, floorHeight, floorLook, loadKit, svgDoc, svgUrl, towerStrip } from './art.ts';
+import { ART_W, floorHeight, floorLook, loadKit, type TowerKit } from './art.ts';
+import { cageEl, pictureEl, pictureUrl, prepareTower, preload, towerLayers, type Frame, type TowerPicture } from './paint.ts';
+import { SKY_CLOUDS, skyArt } from './sky.ts';
 
-const ART_W = 220;
+/** The pole runs down the tower's front here, so the lift beside it stays in view. */
+const LIFT_POLE_X = 65.2;
+/** Where each drawing's full size lies on its element, in percent of it. The needle hangs from its foot, and turns there. */
+const DIAL: Frame = [-1.02, -1.82, 102.04, 103.64];
+const NEEDLE: Frame = [-204.8, -7.44, 509.7, 115.7];
 
 /** What the last ride did, for tests: how far the tower slid, one floor's height, and where it came to rest. */
 export type LiftRecord = { from: number; to: number; shift: number; floorPx: number; endY: number; counter: string; skipped: boolean; reduced: boolean; banner: string | null };
 export let lastLift: LiftRecord | null = null;
 
-/** The brass dial, its needle and the floor counter beneath it. */
-function dialEl(): { el: HTMLElement; needle: HTMLElement; counter: HTMLElement } {
-  const needle = h('i.as-needle');
-  const ticks = Array.from({ length: 9 }, (_, i) => `<line x1="0" y1="-38" x2="0" y2="${i % 4 === 0 ? -28 : -32}" transform="rotate(${-80 + i * 20})" stroke="#5B2340" stroke-width="${i % 4 === 0 ? 3 : 2}" stroke-linecap="round"/>`).join('');
-  const face = h('div.as-face', { html: `<svg viewBox="-50 -50 100 56" aria-hidden="true"><path d="M-46 4 A46 46 0 0 1 46 4 Z" fill="#E0B356"/><path d="M-40 4 A40 40 0 0 1 40 4 Z" fill="#FFF8F2"/>${ticks}<circle cx="-44" cy="2" r="4" fill="#E8789A"/><circle cx="44" cy="2" r="4" fill="#E8789A"/><circle cx="0" cy="4" r="5" fill="#E0B356"/></svg>` });
-  face.append(needle);
+/** The dial, its needle and the floor counter beneath it. */
+function dialEl(kit: TowerKit): { el: HTMLElement; needle: HTMLElement; counter: HTMLElement } {
+  const needle = h('i.as-needle', null, pictureEl(kit, 'needle', NEEDLE));
+  const face = h('div.as-face', null, pictureEl(kit, 'dial', DIAL), needle);
   const counter = h('b.as-count', { 'data-testid': 'lift-counter' });
   const el = h('div.as-dial', null, face, h('div.as-plate', null, h('small', null, 'FLOOR'), counter));
   return { el, needle, counter };
 }
 
-type Prepared = { key: string; strip: ReturnType<typeof towerStrip>; url: string; cage: string };
-let prepared: Promise<Prepared> | null = null;
+type Prepared = { kit: TowerKit; picture: TowerPicture };
 
 /**
- * Builds and decodes the lift's pictures for a ride ahead of time: the result screen does this while it shows, so the
- * ride itself starts with nothing heavy left to do.
+ * Draws the tower and decodes the lift's pictures for a ride ahead of time: the result screen does this while it
+ * shows, so the ride itself starts with nothing heavy left to do. Tower home then shows the same tower.
  */
-export function prepareClimb(from: number, to: number): Promise<Prepared> {
-  const key = `${from}-${to}`;
-  const build = async (): Promise<Prepared> => {
-    const kit = await loadKit();
-    const strip = towerStrip(kit, Math.max(1, from - 2), to + 3, to);
-    const url = svgUrl(svgDoc(kit, `-${ART_W / 2} 0 ${ART_W} ${strip.height}`, strip.svg, ART_W * 2, Math.round(strip.height * 2)));
-    const c = cageArt(kit);
-    const cage = svgUrl(svgDoc(kit, c.viewBox, c.svg, 200, 300));
-    await Promise.all([url, cage].map((src) => { const i = new Image(); i.src = src; return i.decode().catch(() => undefined); }));
-    return { key, strip, url, cage };
-  };
-  prepared = (prepared ?? Promise.resolve(null as unknown as Prepared)).catch(() => null as unknown as Prepared).then((p) => (p && p.key === key ? p : build()));
-  return prepared;
+export async function prepareClimb(from: number, to: number): Promise<Prepared> {
+  const kit = await loadKit();
+  const skies = new Set([skyArt(tierOf(from)), skyArt(tierOf(to))]);
+  const [picture] = await Promise.all([
+    prepareTower(to, true),
+    preload(kit, [...skies, ...(from % 10 === 0 ? ['cloud-bank-tier'] : []), 'cage', 'dial', 'needle', 'chain', 'pole', 'cloud-white.a', 'cloud-white.b']),
+  ]);
+  return { kit, picture };
 }
 
 /**
@@ -53,35 +51,35 @@ export function prepareClimb(from: number, to: number): Promise<Prepared> {
 export async function climbScene(from: number, to: number): Promise<void> {
   const tierChange = from % 10 === 0;
   fx(tierChange ? 'tower.tierChange' : 'tower.ascent');
-  const kit = await loadKit();
-  const ready = await prepareClimb(from, to);
-  const strip = ready.strip;
-  const img = h('img.as-strip', { alt: '', 'aria-hidden': 'true', src: ready.url }) as HTMLImageElement;
-  const cage = h('img.as-cage', { alt: '', 'aria-hidden': 'true', src: ready.cage });
-  const chain = h('i.as-chain');
+  const { kit, picture } = await prepareClimb(from, to);
+  const { strip } = picture;
+  const cage = cageEl(kit, 'as-cage');
+  const chain = h('i.as-chain', null, h('i.as-links', { style: `background-image:url(${pictureUrl(kit, 'chain')})` }));
   const lift = h('div.as-lift', null, chain, cage);
-  const art = h('div.as-art', null, img);
-  const rail = h('i.as-rail');
-  const oldSky = h('div.as-sky', { class: skyClassOf(tierOf(from)) });
-  const newSky = h('div.as-sky', { class: skyClassOf(tierOf(to)), style: tierChange ? 'opacity:0' : '' });
+  // Back to front: the floors, the vines, the pole and the right bush it goes down behind.
+  const layers = towerLayers(kit, picture, strip.height, to, LIFT_POLE_X);
+  const art = h('div.as-art', null, layers.behind, layers.vines, layers.pole, layers.bush);
+  const skies = [pictureEl(kit, skyArt(tierOf(to))), ...(tierChange ? [pictureEl(kit, skyArt(tierOf(from)))] : [])];
+  const oldSky = h('div.as-sky', { class: skyClassOf(tierOf(from)) }, skies[1]);
+  const newSky = h('div.as-sky', { class: skyClassOf(tierOf(to)), style: tierChange ? 'opacity:0' : '' }, skies[0]);
   const life = h('div.as-life');
-  const dial = dialEl();
+  const dial = dialEl(kit);
   const burst = h('i.as-burst');
   const skip = h('div.as-skip', null, 'Tap to skip');
-  const cloud = h('div.as-cloudbank');
+  const cloud = h('div.as-cloudbank', null, tierChange ? pictureEl(kit, 'cloud-bank-tier') : null);
   const banner = h('div.as-banner', { 'data-testid': 'tier-banner' }, h('small', null, `TIER ${tierOf(to)}`), h('b', null, skyName(tierOf(to))));
   const scene = h('div.screen.ascent-screen', { 'data-screen': 'ascent', 'data-testid': 'ascent', 'data-from': String(from), 'data-to': String(to) },
-    oldSky, newSky, life, art, rail, lift, burst, dial.el, skip,
+    oldSky, newSky, life, art, lift, burst, dial.el, skip,
   );
   if (tierChange) scene.append(cloud, banner);
   const host = document.getElementById('overlays')!;
   host.append(scene);
-  await img.decode?.().catch(() => undefined);
+  await Promise.all([...scene.querySelectorAll('img')].map((i) => i.decode().catch(() => undefined)));
   // The scene covers the whole screen, so the screen beneath it needn't be drawn while it plays.
   const below = document.getElementById('screens');
   if (below) below.style.visibility = 'hidden';
   // The sky's clouds and stars move together, more slowly than the tower, for parallax.
-  const stopLife = ambientLife(life, ['clouds', 'stars'], from, true);
+  const stopLife = ambientLife(life, ['clouds', 'stars'], from, { still: true, clouds: SKY_CLOUDS[skyArt(tierOf(from))] });
 
   // Where floor N's window is in the strip, and how far the tower slides: exactly the floors between.
   const box = scene.getBoundingClientRect();
@@ -146,11 +144,11 @@ export async function climbScene(from: number, to: number): Promise<void> {
     void animate(lift, [{ transform: 'rotate(0)' }, { transform: 'rotate(-2deg)', offset: 0.3 }, { transform: 'rotate(2deg)', offset: 0.7 }, { transform: 'rotate(0)' }], { ms: rise, ease: 'ease-in-out' });
     void at(rise * 0.55).then(() => { if (!skipped) dial.counter.textContent = String(to); });
     if (tierChange) {
-      // Partway up, a soft white-pink cloud bank fills the screen; behind it the sky turns to the new tier's band.
+      // Partway up, a drawn cloud bank rises past, filling the screen; behind it the sky turns to the new tier's.
       fx('tower.cloudBank');
       sfx('cloudSwell');
-      void animate(cloud, [{ opacity: 0, transform: 'translateY(40%)' }, { opacity: 1, transform: 'translateY(0)', offset: 0.45 }, { opacity: 1, transform: 'translateY(0)', offset: 0.6 }, { opacity: 0, transform: 'translateY(-50%)' }], { ms: rise, ease: 'ease-in-out', fill: 'forwards' });
-      void at(rise * 0.5).then(() => { newSky.style.opacity = '1'; });
+      void animate(cloud, [{ opacity: 1, transform: 'translateY(86%)' }, { opacity: 1, transform: 'translateY(0)', offset: 0.45 }, { opacity: 1, transform: 'translateY(0)', offset: 0.6 }, { opacity: 1, transform: 'translateY(-86%)' }], { ms: rise, ease: 'ease-in-out', fill: 'forwards' });
+      void at(rise * 0.47).then(() => { newSky.style.opacity = '1'; });
     }
     await at(rise);
     if (skipped) return;

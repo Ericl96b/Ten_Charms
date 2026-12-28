@@ -9,8 +9,10 @@ import { h } from '../dom.ts';
 import { SOFT, SPRING, animate, fx, motion } from '../fx/motion.ts';
 import { confirmSheet, openSheet, type Sheet } from '../overlays.ts';
 import { ambientLife, track, type AmbientKind } from '../tower/ambient.ts';
-import { FLOOR_H, floorLook, loadKit, svgDoc, svgUrl, towerStrip, cageArt, type TowerKit } from '../tower/art.ts';
-import { heartSvg, heartsRow } from '../tower/hearts.ts';
+import { ART_W, FLOOR_H, POLE_FOOT, floorHeight, floorLook, loadKit, type TowerKit } from '../tower/art.ts';
+import { heartEl, heartsRow } from '../tower/hearts.ts';
+import { appear, cageEl, floorsAround, pictureEl, prepareTower, preload, towerLayers } from '../tower/paint.ts';
+import { SKY_CLOUDS, skyArt } from '../tower/sky.ts';
 import { currentAttempt, endClimb, floorRules, guardianOf, isGuardianFloor, skyName, startClimb, tierOf, tierSetup, type ClimbEnd } from '../../meta/tower.ts';
 import { bottomNav, journey, mapMusic, startFromMode } from './journey.ts';
 import { resumeMatch } from './journey.ts';
@@ -53,7 +55,13 @@ function towerMatch(): boolean {
   return app.save.match?.mode.kind === 'tower';
 }
 
-/** Opens Tower home, once its art is ready. `then` runs on it, such as opening the next floor's intro. */
+/** Draws Tower home's tower and sky ahead of time, so the screen opens with them in place. */
+export async function prepareTowerHome(): Promise<void> {
+  const kit = await loadKit();
+  await Promise.all([prepareTower(viewFloor()), preload(kit, [skyArt(tierOf(viewFloor())), 'cage', 'heart-full', 'heart-empty'])]);
+}
+
+/** Opens Tower home. `then` runs on it, such as opening the next floor's intro. */
 export async function openTowerHome(then?: (home: HTMLElement) => void): Promise<void> {
   const kit = await loadKit();
   const home = towerHome(kit);
@@ -61,9 +69,6 @@ export async function openTowerHome(then?: (home: HTMLElement) => void): Promise
   fx('tower.home');
   if (then) requestAnimationFrame(() => then(home));
 }
-
-/** Scale of the tower art on Tower home: the 200-unit tower is a little over half the screen wide. */
-const ART_W = 220;
 
 export function towerHome(kit: TowerKit): HTMLElement {
   const save = app.save;
@@ -75,24 +80,19 @@ export function towerHome(kit: TowerKit): HTMLElement {
   const inProgress = towerMatch() && climb !== null;
 
   // The view: floors around the current one, the base below floor 1, the tower fading into the sky at the top.
-  const low = Math.max(1, floor - 3);
-  const high = floor + 4;
-  const strip = towerStrip(kit, low, high, floor);
-  const withBase = low === 1;
-  const base = withBase ? `<g transform="translate(0 ${strip.height - 924})">${kit.base}</g>` : '';
-  const baseH = withBase ? 126 : 0;
-  const stripH = strip.height + baseH;
-  const img = h('img.tw-strip', { alt: '', 'aria-hidden': 'true', draggable: 'false', 'data-testid': 'tower-strip' }) as HTMLImageElement;
-  img.src = svgUrl(svgDoc(kit, `-${ART_W / 2} 0 ${ART_W} ${stripH}`, strip.svg + base, ART_W * 3, Math.round(stripH * 3)));
-  const glow = h('i.tw-glow', { 'data-testid': 'current-glow' });
-  const cage = h('img.tw-cage', { alt: '', 'aria-hidden': 'true', 'data-testid': 'cage' }) as HTMLImageElement;
-  const c = cageArt(kit);
-  cage.src = svgUrl(svgDoc(kit, c.viewBox, c.svg, 200, 300));
-  const rail = h('i.tw-rail');
+  const { low, high } = floorsAround(floor);
+  const tops = new Map<number, number>();
+  let floorsH = 0;
+  for (let n = high; n >= low; n--) { tops.set(n, floorsH); floorsH += floorHeight(n); }
+  const stripH = floorsH + (low === 1 ? POLE_FOOT : 0);
+  const glow = h('i.tw-glow', { class: guardian ? 'guardian' : '', 'data-testid': 'current-glow' });
+  const cage = cageEl(kit, 'tw-cage', 'cage');
   const plaques = h('div.tw-plaques', { 'data-testid': 'plaques' });
-  const art = h('div.tw-art', null, img, glow, rail, cage);
+  const art = h('div.tw-art', { 'data-testid': 'tower-strip' }, glow, cage);
   const life = h('div.tw-life');
-  const view = h('div.tw-view', { 'data-testid': 'tower-view' }, h('i.tw-light'), life, art, plaques);
+  const sky = pictureEl(kit, skyArt(tier));
+  const moon = skyArt(tier) === 'night' ? h('i.tw-moon', null, pictureEl(kit, 'moon')) : null;
+  const view = h('div.tw-view', { 'data-testid': 'tower-view' }, moon, life, art, plaques);
   const marker = best > 0 && best > high ? h('div.tw-best-pill', { 'data-testid': 'best-marker', html: `${icon('flag')}<span>Best · Floor ${best}</span>${icon('arrowUp')}` }) : null;
 
   for (let n = high; n >= low; n--) {
@@ -133,11 +133,11 @@ export function towerHome(kit: TowerKit): HTMLElement {
   const hearts = heartsRow(climb?.hearts ?? TOWER_HEARTS, 'pill');
   const top = h('div.tw-top', null,
     h('button.round-btn', { 'aria-label': 'Back to the Crossroads', 'data-testid': 'tower-back', html: icon('back'), onclick: () => back() }),
-    h('h1.tw-title', null, 'The Tower'),
+    h('h1.tw-title', null, h('span', null, 'The Tower')),
     hearts,
   );
   const root = h('div.screen.tower-screen', { class: skyClass(tier), 'data-screen': 'tower', 'data-tier': String(tier) },
-    view, top, marker, panel, bottomNav('journey'),
+    h('div.tw-sky', null, sky), view, top, marker, panel, bottomNav('journey'),
   );
 
   function back(): void {
@@ -176,7 +176,7 @@ export function towerHome(kit: TowerKit): HTMLElement {
     const to = panel.getBoundingClientRect().top - box.top;
     const scale = (box.width * 0.62) / ART_W;
     const look = floorLook(floor, kit);
-    const top0 = strip.tops.get(floor)!;
+    const top0 = tops.get(floor)!;
     const windowY = top0 + (look.guardian ? 60 : 38);
     const y = from + (to - from) * 0.58 - windowY * scale;
     view.style.setProperty('--fade-to', `${Math.max(0, from + (to - from) * 0.12)}px`);
@@ -185,7 +185,7 @@ export function towerHome(kit: TowerKit): HTMLElement {
     Object.assign(cage.style, { top: `${(windowY - 26) * scale}px`, width: `${44 * scale}px` });
     for (const p of plaques.children as HTMLCollectionOf<HTMLElement>) {
       const n = Number(p.dataset.floor);
-      const t = strip.tops.get(n)!;
+      const t = tops.get(n)!;
       p.style.top = `${y + (t + (isGuardianFloor(n) ? 59 : FLOOR_H / 2)) * scale}px`;
     }
   };
@@ -193,14 +193,25 @@ export function towerHome(kit: TowerKit): HTMLElement {
   requestAnimationFrame(() => {
     place();
     window.addEventListener('resize', place);
-    stopLife = ambientLife(life, [...skyLife(tier), 'petals'], tier * 31 + 3);
+    stopLife = ambientLife(life, [...skyLife(tier), 'petals'], tier * 31 + 3, { clouds: SKY_CLOUDS[skyArt(tier)] });
     if (!motion.reduced) {
       track(cage.animate([{ transform: 'translate(-50%, 0) rotate(-1.5deg)' }, { transform: 'translate(-50%, -.35rem) rotate(1.5deg)' }, { transform: 'translate(-50%, 0) rotate(-1.5deg)' }], { duration: 3000, iterations: Infinity, easing: 'ease-in-out' }));
       track(glow.animate([{ opacity: 0.55, transform: 'translate(-50%, -50%) scale(.94)' }, { opacity: 1, transform: 'translate(-50%, -50%) scale(1.06)' }, { opacity: 0.55, transform: 'translate(-50%, -50%) scale(.94)' }], { duration: 2400, iterations: Infinity, easing: 'ease-in-out' }));
     }
     app.onLeave = () => { window.removeEventListener('resize', place); stopLife(); };
   });
-  void img.decode?.().catch(() => undefined).then(() => root.classList.add('ready'));
+  // The screen opens at once; the tower and its sky follow as soon as they are drawn, together.
+  const opened = performance.now();
+  void Promise.all([
+    prepareTower(floor).then((picture) => {
+      const layers = towerLayers(kit, picture, stripH, floor);
+      // Back to front: the floors, the glow, the vines, the pole and the right bush, the cage.
+      art.prepend(layers.behind);
+      glow.after(...[layers.vines, layers.pole, layers.bush].filter((e) => e !== null));
+      appear(art, opened);
+    }).catch(() => undefined),
+    ...[sky, ...cage.querySelectorAll('img')].map((i) => i.decode().catch(() => undefined)),
+  ]).then(() => { appear(sky, opened); root.classList.add('ready'); });
   return root;
 }
 
@@ -235,7 +246,7 @@ export function openFloorIntro(home: HTMLElement): void {
     fog ? h('span.rule-chip', { 'data-testid': 'chip-fog', html: `${icon('wisp')}<span>Moonlit Fog</span>` }) : null,
     guardian ? h('span.rule-chip', { 'data-testid': 'chip-crown', html: `${icon('thorncrown')}<span>Thorned Crown</span>` }) : null,
     h('span.rule-chip.hearts-chip', { 'data-testid': 'chip-hearts' },
-      h('span.mini-hearts', { html: Array.from({ length: TOWER_HEARTS }, (_, i) => heartSvg(i < heartsLeft)).join('') }),
+      h('span.mini-hearts', null, Array.from({ length: TOWER_HEARTS }, (_, i) => heartEl(i < heartsLeft))),
       h('span', null, heartsLeft === 1 ? '1 heart left' : `${heartsLeft} hearts left`)),
   );
   const begin = h('button.btn.primary.play', { 'data-testid': 'begin-floor', html: `${icon('play')}<span>Begin floor</span>`, onclick: () => startFloor() });

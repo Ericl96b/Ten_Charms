@@ -40,13 +40,13 @@ npm run preview
 | `src/content.ts` | Title, roster, dialogue, stops, unlocks, Charms |
 | `src/ui/` | Table, set pieces, screens, audio, styles. `screens/glade.ts` is the Moonlit Glade's map and `fx/fog.ts` its drifting clouds |
 | `src/dev/` | Test hooks, compiled out of production builds |
-| `src/ui/tower/` | The Tower's art, ambient life, hearts and the lift between floors. `screens/crossroads.ts`, `screens/tower.ts` and `screens/tower-end.ts` are its screens |
-| `public/art/tower-kit.json` | The tower's vector pieces, lifted once from the approved reference art; the game only chooses and places them. Loaded on the first visit to the Crossroads |
+| `src/ui/tower/` | The Tower's art (`art.ts` lays out the floors, `paint.ts` decodes and draws the pictures), skies, ambient life, hearts and the lift between floors. `screens/crossroads.ts`, `screens/tower.ts` and `screens/tower-end.ts` are its screens |
+| `public/art/` | The Tower's hand-drawn pictures (WebP) and `kit.json`, which gives each one's size and place in the tower's units; the game only chooses and places them. Loaded from the first visit to the Crossroads on. `scripts/export-tower-art.mjs <folder>` writes this folder from the masters, by hand; the build never needs them |
 | `assets/portraits/`, `assets/audio/` | Drop-in art and sound |
 
 ## Major choices
 
-- **Plain TypeScript and the DOM, no framework.** There are no runtime dependencies, so the app stays around 0.4 MB, and every animation is under direct control.
+- **Plain TypeScript and the DOM, no framework.** There are no runtime dependencies, so the app's code stays around 0.4 MB, and every animation is under direct control.
 - **esbuild** for bundling, since it is fast and has one job. `__DEV__` is a compile-time constant, so the test hooks vanish from production builds, and a test checks that.
 - **Web Animations API and CSS transforms** for motion. Only `transform` and `opacity` animate, except the Phase Panel's short collapse, which animates height so the table can grow with it.
 - **ChaCha20 seeded from `crypto.getRandomValues`** for shuffles: cryptographically strong and still replayable from a recorded seed.

@@ -16,6 +16,7 @@ import { freezeAmbientForTests } from '../ui/tower/ambient.ts';
 import { openTowerHome } from '../ui/screens/tower.ts';
 import { prepareRunOver, runOver } from '../ui/screens/tower-end.ts';
 import * as liftScenes from '../ui/tower/scenes.ts';
+import { towerArtPng } from '../ui/tower/paint.ts';
 
 type Dice = () => number;
 
@@ -110,7 +111,9 @@ export function installDevHooks(): void {
     state: (): GameState | null => (activeTable ? JSON.parse(JSON.stringify(activeTable.game)) : null),
     ui: () => (activeTable ? JSON.parse(JSON.stringify(activeTable.match.ui)) : null),
     selected: () => activeTable?.selected.slice() ?? [],
-    idle: () => !!activeTable && activeTable.busy === 0 && !activeTable.animatingBot,
+    /** Nothing is under way at the table, and every card in the hand has reached its place. */
+    idle: () => !!activeTable && activeTable.busy === 0 && !activeTable.animatingBot
+      && ![...document.querySelectorAll('.hc')].some((el) => el.getAnimations().some((a) => a instanceof CSSTransition && a.playState === 'running')),
     /** Changes the game directly, for preparing a test position, then redraws. */
     patch(source: string) {
       const t = activeTable!;
@@ -159,13 +162,17 @@ export function installDevHooks(): void {
       const t = activeTable!;
       t.game.winners = won ? [0] : [1];
       t.game.stage = 'matchOver';
-      void t.endMatch();
+      const end = t.endMatch();
+      // A move still under way would come to the finished match and end it a second time.
+      t.endMatch = () => end;
     },
     runOver: (end: Parameters<typeof runOver>[0]) => runOver(end),
     prepareRunOver: () => prepareRunOver().then(() => undefined),
     climbScene: (from: number, to: number) => liftScenes.climbScene(from, to),
     lastLift: () => liftScenes.lastLift,
     prepareClimb: (from: number, to: number) => liftScenes.prepareClimb(from, to).then(() => undefined),
+    /** A piece of the tower drawn by the game's own code, as a PNG address, for the art comparison. */
+    towerArtPng: (ref: string) => towerArtPng(ref),
     /** Holds every Tower and Crossroads ambient loop, and the fog, at one moment, so screenshots repeat exactly. */
     freezeAmbient(ms = 0) { freezeAmbientForTests(ms); freezeFogForTests(); },
     endMatchNow(winnerSeat: number) {

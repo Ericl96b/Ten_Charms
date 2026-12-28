@@ -120,6 +120,7 @@ test('tower: the Crossroads fits without scrolling, and nothing covers the gate,
     const m = await box(page, `[data-testid="${mark}"]`);
     for (const c of covers) expect(overlap(c, m), `${mark} covered`).toBe(false);
   }
+  await expect(page.locator('[data-testid="xr-words"] text')).toHaveText(['Map 3', 'COMING SOON', 'The Tower', 'Map 3']);
 });
 
 test('tower: the Crossroads reveal plays once, lands on the Crossroads with Enter pulsing, and never replays', async ({ page }) => {

@@ -10,7 +10,8 @@ import type { SavedMatch } from '../../meta/save.ts';
 import { startClimb, type ClimbEnd, type FloorOutcome } from '../../meta/tower.ts';
 import { persist } from '../app.ts';
 import { crackHeart, heartsRow, refillHeart } from '../tower/hearts.ts';
-import { loadKit, svgDoc, svgUrl, wholeTower } from '../tower/art.ts';
+import { loadKit, wholeTower, type TowerKit } from '../tower/art.ts';
+import { pictureEl, pictureUrl, preload, type Frame } from '../tower/paint.ts';
 import { ambientLife } from '../tower/ambient.ts';
 import { climbScene, prepareClimb } from '../tower/scenes.ts';
 import { openFloorIntro, openTowerHome, towerMusic } from './tower.ts';
@@ -78,8 +79,11 @@ export function lightsFraction(end: ClimbEnd): number {
 const BASE_Y = 1036;
 const FLAG_Y = 52;
 
+/** A bulb's drawing with its soft light, in the tower's units. */
+const BULB = 31.05;
+
 /** A gold wire winding up the tower's front in swags, from the base to the flag, with a bulb every few steps. */
-export function fairyLights(fraction: number): { svg: string; topY: number; bulbs: number } {
+export function fairyLights(kit: TowerKit, fraction: number): { svg: string; topY: number; bulbs: number } {
   const stopY = BASE_Y - fraction * (BASE_Y - FLAG_Y);
   const pts: { x: number; y: number }[] = [];
   const turns = 13;
@@ -92,45 +96,80 @@ export function fairyLights(fraction: number): { svg: string; topY: number; bulb
     if (y < stopY - 0.5) break;
     pts.push({ x, y: y + Math.abs(Math.cos(t * turns * Math.PI)) * 6 });
   }
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
   let bulbs = '';
   let n = 0;
   for (let i = 3; i < pts.length; i += 4) {
     const p = pts[i];
-    bulbs += `<circle class="bulb" cx="${p.x.toFixed(1)}" cy="${(p.y + 2).toFixed(1)}" r="4" fill="${n % 2 ? '#F7A3BC' : '#FBE2A0'}"/><circle cx="${p.x.toFixed(1)}" cy="${(p.y + 2).toFixed(1)}" r="9" fill="${n % 2 ? '#F7A3BC' : '#FBE2A0'}" opacity=".35"/>`;
+    const name = n % 2 ? 'bulb-pink' : 'bulb-gold';
+    const { x, y, w, h: high, canvas } = kit.pieces[name];
+    const unit = BULB / canvas![0];
+    bulbs += `<image class="bulb" href="${pictureUrl(kit, name)}" x="${(p.x - BULB / 2 + x * unit).toFixed(1)}" y="${(p.y + 2 - BULB / 2 + y * unit).toFixed(1)}" width="${(w * unit).toFixed(1)}" height="${(high * unit).toFixed(1)}"/>`;
     n++;
   }
-  const svg = `<path d="${d}" fill="none" stroke="#D9A441" stroke-width="2" stroke-linecap="round"/>${bulbs}`;
-  return { svg, topY: pts.length ? pts[pts.length - 1].y : BASE_Y, bulbs: n };
+  return { svg: pencilWire(pts) + bulbs, topY: pts.length ? pts[pts.length - 1].y : BASE_Y, bulbs: n };
 }
 
-/** The whole tower as an image, built and decoded once, ahead of time, so the run-over never waits on it. */
-let wholeImage: Promise<string> | null = null;
-export function prepareRunOver(): Promise<string> {
-  wholeImage ??= loadKit().then(async (kit) => {
-    const whole = wholeTower(kit);
-    const url = svgUrl(svgDoc(kit, whole.viewBox, whole.svg, 340, 1086));
-    const probe = new Image();
-    probe.src = url;
-    await probe.decode().catch(() => undefined);
-    return url;
-  }).catch((e) => { wholeImage = null; throw e; });
-  return wholeImage;
+/** The wire in gold pencil: short pulls along its line, each firm at its start and lifted at its end. */
+function pencilWire(pts: { x: number; y: number }[]): string {
+  if (pts.length < 2) return '';
+  const line = pts.map((p, i) => ({ x: p.x + 0.3 * Math.sin(i * 1.9), y: p.y + 0.35 * Math.sin(i * 1.3 + 1) + 0.2 * Math.sin(i * 2.9) }));
+  const last = line.length - 1;
+  const at = (t: number) => {
+    const i = Math.min(last - 1, Math.floor(t));
+    return { x: line[i].x + (line[i + 1].x - line[i].x) * (t - i), y: line[i].y + (line[i + 1].y - line[i].y) * (t - i) };
+  };
+  let length = 0;
+  for (let i = 1; i <= last; i++) length += Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y);
+  const per = last / length;
+  let out = '';
+  for (let u = 0, n = 0; u < length - 2; n++) {
+    const pull = 26 + 14 * Math.abs(Math.sin(n * 2.3));
+    const width = 0.95 + 0.2 * Math.sin(n * 1.7);
+    const off = 0.25 * Math.sin(n * 3.1);
+    const one: string[] = [];
+    const other: string[] = [];
+    for (let k = 0; k <= 14; k++) {
+      const f = k / 14;
+      const t = Math.min(last, (u + pull * f) * per);
+      const p = at(t);
+      const a = at(Math.max(0, t - 0.05));
+      const b = at(Math.min(last, t + 0.05));
+      const m = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const nx = -(b.y - a.y) / m;
+      const ny = (b.x - a.x) / m;
+      const half = width * (f < 0.08 ? 0.7 + f * 3.75 : f < 0.55 ? 1 : 1 - (0.8 * (f - 0.55)) / 0.45);
+      one.push(`${(p.x + nx * (half + off)).toFixed(2)} ${(p.y + ny * (half + off)).toFixed(2)}`);
+      other.unshift(`${(p.x - nx * (half - off)).toFixed(2)} ${(p.y - ny * (half - off)).toFixed(2)}`);
+    }
+    out += `<path d="M${[...one, ...other].join('L')}Z" fill="${['#D9A441', '#CF9A3C', '#DDAA4C'][n % 3]}" opacity=".92"/>`;
+    u += pull * 0.8;
+  }
+  return out;
 }
+
+/** The screen's pictures, loaded and decoded ahead of time, so the run-over never waits on them. */
+export async function prepareRunOver(): Promise<TowerKit> {
+  const kit = await loadKit();
+  await preload(kit, ['whole', 'runover', 'runover-band-a', 'runover-band-b', 'runover-band-c', 'cloud-bank', 'flag-rays', 'bulb-pink', 'bulb-gold', 'cloud-white.a', 'cloud-white.b']);
+  return kit;
+}
+
+/** Where the cloud's drawing lies on its element, in percent of it. */
+const CLOUD: Frame = [-0.94, -2.9, 101.88, 105.81];
 
 /** The run-over screen: the whole tower on a cloud under the Aurora, the lights, and the climb's numbers. */
 export function runOver(end: ClimbEnd): void {
   closeAllSheets();
-  void Promise.all([loadKit(), prepareRunOver()]).then(([kit, url]) => {
+  void prepareRunOver().then((kit) => {
     const whole = wholeTower(kit);
     const frac = lightsFraction(end);
-    const lights = fairyLights(frac);
-    const [vx, vy, vw, vh] = whole.viewBox.split(' ').map(Number);
+    const lights = fairyLights(kit, frac);
+    const [, vy, , vh] = whole.viewBox.split(' ').map(Number);
     const art = h('div.ro-art', { 'data-testid': 'runover-tower' });
-    const img = h('img.ro-tower', { alt: '', 'aria-hidden': 'true' }) as HTMLImageElement;
-    img.src = url;
+    const tower = h('div.ro-tower', { 'aria-hidden': 'true' }, pictureEl(kit, whole.piece));
     const lightLayer = h('div.ro-lights', { 'data-testid': 'fairy-lights', 'data-fraction': frac.toFixed(3), html: `<svg viewBox="${whole.viewBox}" aria-hidden="true">${lights.svg}</svg>` });
-    const flagBurst = h('i.ro-burst');
+    // The light at the flag shines from behind the tower.
+    const flagBurst = h('i.ro-burst', null, end.newBest ? pictureEl(kit, 'flag-rays') : null);
     const pct = (y: number) => `${((y - vy) / vh) * 100}%`;
     const floorPill = h('span.ro-pill.gold', { 'data-testid': 'pill-floor', style: `top:${pct(lights.topY)}` }, `Floor ${end.floor}`);
     const bestY = end.newBest
@@ -139,9 +178,8 @@ export function runOver(end: ClimbEnd): void {
     const bestPill = end.oldBest > 0
       ? h('span.ro-pill', { 'data-testid': 'pill-best', style: `top:${pct(bestY)}` }, end.newBest ? `Old best ${end.oldBest}` : `Best ${end.oldBest}`)
       : null;
-    art.append(h('i.ro-cloud'), img, lightLayer, flagBurst, floorPill);
+    art.append(h('i.ro-cloud', null, pictureEl(kit, 'cloud-bank', CLOUD)), flagBurst, tower, lightLayer, floorPill);
     if (bestPill) art.append(bestPill);
-    void vx; void vw;
 
     const stat = (value: string | number, label: string, id: string) => h('div.ro-stat', { 'data-testid': id }, h('b', null, String(value)), h('small', null, label));
     const card = h('div.ro-card', { 'data-testid': 'runover-card' },
@@ -159,11 +197,11 @@ export function runOver(end: ClimbEnd): void {
     );
     const life = h('div.ro-life');
     const root = h('div.screen.runover-screen.sky-aurora', { 'data-screen': 'runover', 'data-testid': 'runover', class: end.newBest ? 'new-best' : '' },
-      life, art, card,
+      h('div.ro-sky', null, pictureEl(kit, 'runover')), life, art, card,
     );
     show(root, towerMusic());
     fx('tower.runOver');
-    const stop = ambientLife(life, ['aurora', 'stars', 'clouds'], 5);
+    const stop = ambientLife(life, ['runoverAurora', 'stars', 'clouds'], 5);
     app.onLeave = () => stop();
     void playRunOver(root, { art, lightLayer, floorPill, bestPill, card, flagBurst, newBest: end.newBest });
   }).catch(() => undefined);
@@ -181,7 +219,7 @@ type RunOverParts = { art: HTMLElement; lightLayer: HTMLElement; floorPill: HTML
 
 /** About 4 s (§9.7): the tower zooms out, the lights switch on upward, the flag bursts on a new best, the card rises. */
 async function playRunOver(root: HTMLElement, p: RunOverParts): Promise<void> {
-  const bulbs = [...p.lightLayer.querySelectorAll<SVGElement>('circle')];
+  const bulbs = [...p.lightLayer.querySelectorAll<SVGElement>('.bulb')];
   if (motion.reduced) {
     if (p.newBest) root.classList.add('burst');
     return;
@@ -198,16 +236,14 @@ async function playRunOver(root: HTMLElement, p: RunOverParts): Promise<void> {
   await wait(1100);
   fx('tower.lights');
   sfx('fairyTwinkle');
-  bulbs.slice().reverse();
-  const order = bulbs;
-  order.forEach((b, i) => { void animate(b, [{ opacity: 0 }, { opacity: 1 }], { ms: 160, delay: (i / Math.max(1, order.length)) * 1400, fill: 'forwards' }).then(() => { b.style.opacity = '1'; }); });
+  bulbs.forEach((b, i) => { void animate(b, [{ opacity: 0 }, { opacity: 1 }], { ms: 160, delay: (i / Math.max(1, bulbs.length)) * 1400, fill: 'forwards' }).then(() => { b.style.opacity = '1'; }); });
   await wait(1400);
   for (const b of bulbs) b.style.opacity = '1';
   if (p.newBest) {
     fx('tower.newBest');
     sfx('newBest');
     root.classList.add('burst');
-    void animate(p.flagBurst, [{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.3)', opacity: 1, offset: 0.4 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0.85 }], { ms: 700, ease: SOFT });
+    void animate(p.flagBurst, [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.3)', opacity: 1, offset: 0.4 }, { transform: 'none', opacity: 1 }], { ms: 700, ease: SOFT });
     confetti(1800, 30);
   }
   p.floorPill.style.opacity = '1';

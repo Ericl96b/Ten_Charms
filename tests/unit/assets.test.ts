@@ -81,7 +81,7 @@ describe('accessibility and size', () => {
       ['#4A1D35', '#FCEFE9'], ['#6B3350', '#FFF8F4'], ['#6B3350', '#F6D2D8'], ['#5B2340', '#FFF8F4'], ['#FFFFFF', '#5B2340'], ['#FFFFFF', '#C7406E'],
       ['#2F5E39', '#E3F0DC'], ['#B8325C', '#FFFAF5'], ['#3C7449', '#FFFAF5'], ['#3B5BA0', '#FFFAF5'], ['#94600C', '#FFFAF5'], ['#5E430F', '#FBE2A0'],
       ['#6B4A0D', '#FFF8E8'], ['#5B2340', '#F6D27F'], ['#F5B8C8', '#3A1640'], ['#F6D27F', '#3A1640'], ['#F5DDE6', '#3A1640'], ['#FFF4F7', '#5B2340'],
-      ['#A32C57', '#FDECEF'], ['#254B2E', '#E3F0DC'],
+      ['#A32C57', '#FDECEF'], ['#254B2E', '#E3F0DC'], ['#5B2340', '#FFFAF5'],
     ];
     for (const [fg, bg] of pairs) assert.ok(contrast(fg, bg) >= 4.5, `${fg} on ${bg}: ${contrast(fg, bg).toFixed(2)}`);
   });
@@ -91,8 +91,11 @@ describe('accessibility and size', () => {
     const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
     const files = walk('dist');
     const total = files.reduce((n, f) => n + statSync(f).size, 0);
-    const core = files.filter((f) => !/[\\/](audio|portraits)[\\/]/.test(f)).reduce((n, f) => n + statSync(f).size, 0);
+    const sum = (list: string[]) => list.reduce((n, f) => n + statSync(f).size, 0);
+    const art = sum(files.filter((f) => /[\\/]art[\\/]/.test(f)));
+    const core = sum(files.filter((f) => !/[\\/](audio|portraits|art)[\\/]/.test(f)));
     assert.ok(total < 15 * 1024 * 1024);
     assert.ok(core < 3 * 1024 * 1024);
+    assert.ok(art < 6 * 1024 * 1024);
   });
 });

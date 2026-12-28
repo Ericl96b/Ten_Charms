@@ -7,12 +7,15 @@ import { h } from '../dom.ts';
 import { SOFT, animate, fx, motion } from '../fx/motion.ts';
 import { noteToast } from '../overlays.ts';
 import { ambientLoop } from '../tower/ambient.ts';
-import { crossroadsScene, loadKit, svgDoc, svgUrl } from '../tower/art.ts';
+import { SIGN_WORDS, loadKit } from '../tower/art.ts';
+import { appear, pictureEl } from '../tower/paint.ts';
 import { bottomNav, mapTop } from './journey.ts';
-import { openTowerHome } from './tower.ts';
+import { openTowerHome, prepareTowerHome } from './tower.ts';
 
 /** The scene's own size, and where its landmarks are, in its units (measured from the approved art). */
 const SCENE = { w: 390, h: 730 };
+/** The sky's picture starts this far above the scene, for tall phones, and ends behind the hills. */
+const SKY = { above: 150, h: (1164 * 390) / 1320 };
 export const LANDMARKS = {
   gate: { l: 154, t: 140, r: 238, b: 231 },
   sign: { l: 76, t: 211, r: 175, b: 297 },
@@ -22,29 +25,22 @@ export const LANDMARKS = {
 const GAP = 10;
 const EDGE = 16;
 
-let sceneUrl: string | null = null;
-
-/** The scene as an image, made once: drawn by the browser a single time, then only moved. */
-async function sceneImage(): Promise<string> {
-  if (sceneUrl) return sceneUrl;
-  const kit = await loadKit();
-  const scene = crossroadsScene(kit);
-  sceneUrl = svgUrl(svgDoc(kit, scene.viewBox, scene.svg, SCENE.w * 2, SCENE.h * 2));
-  return sceneUrl;
-}
-
 export function crossroadsScreen(opts: { pulseEnter?: boolean } = {}): HTMLElement {
   const save = app.save;
   const best = save.tower.best;
   const scene = h('div.xr-scene', { 'data-testid': 'xr-scene' });
-  const img = h('img.xr-art', { alt: '', 'aria-hidden': 'true', draggable: 'false' }) as HTMLImageElement;
+  // Back to front: the sky with its still clouds, the moving clouds, and all that stands before them: hills, tower,
+  // gate, roads and blank sign boards, with the words written on them here.
+  const sky = h('div.xr-sky', { 'aria-hidden': 'true' });
+  const clouds = h('div.xr-clouds');
+  const land = h('div.xr-art', { 'aria-hidden': 'true' });
   const spots = {
     gate: h('button.xr-spot', { 'data-testid': 'xr-gate', 'aria-label': 'Map 3, coming soon', onclick: () => map3() }),
     sign: h('button.xr-spot', { 'data-testid': 'xr-sign', 'aria-label': 'Map 3 sign', onclick: () => map3() }),
     signpost: h('div.xr-mark', { 'data-testid': 'xr-signpost' }),
     tower: h('button.xr-spot', { 'data-testid': 'xr-tower', 'aria-label': 'The Tower', onclick: () => enter() }),
   };
-  scene.append(img, spots.gate, spots.sign, spots.signpost, spots.tower);
+  scene.append(sky, clouds, land, spots.gate, spots.sign, spots.signpost, spots.tower);
   const enterBtn = h('button.btn.primary.play.xr-enter', { 'data-testid': 'tower-enter', onclick: () => enter(), html: `${icon('play')}<span>Enter</span>` });
   const card = h('div.xr-card', { 'data-testid': 'tower-card' },
     h('small.kicker', null, 'SIDE QUEST'),
@@ -78,7 +74,10 @@ export function crossroadsScreen(opts: { pulseEnter?: boolean } = {}): HTMLEleme
     const s = box.width / SCENE.w;
     const height = SCENE.h * s;
     const top = Math.max(0, box.height - height);
-    Object.assign(img.style, { width: `${box.width}px`, height: `${height}px`, top: `${top}px` });
+    Object.assign(land.style, { width: `${box.width}px`, height: `${height}px`, top: `${top}px` });
+    // On a phone taller than the sky's picture, the picture stretches up to the top.
+    const skyTop = Math.min(0, top - SKY.above * s);
+    Object.assign(sky.style, { width: `${box.width}px`, top: `${skyTop}px`, height: `${top + (SKY.h - SKY.above) * s - skyTop}px` });
     const at = (r: { l: number; t: number; r: number; b: number }) => ({ l: r.l * s, t: top + r.t * s, r: r.r * s, b: top + r.b * s });
     for (const [k, el] of Object.entries(spots)) {
       const r = at(LANDMARKS[k as keyof typeof LANDMARKS]);
@@ -99,15 +98,23 @@ export function crossroadsScreen(opts: { pulseEnter?: boolean } = {}): HTMLEleme
     plate.style.left = `${EDGE}px`;
     plate.style.top = `${Math.max(post.b + GAP, Math.min(bottom - plate.offsetHeight, cardTop + card.offsetHeight - plate.offsetHeight - 12))}px`;
   };
-  void sceneImage().then((url) => {
-    img.src = url;
-    return img.decode().catch(() => undefined);
-  }).then(() => root.classList.add('ready')).catch(() => root.classList.add('ready'));
+  const opened = performance.now();
+  void loadKit().then(async (kit) => {
+    const pictures = [pictureEl(kit, 'crossroads-back'), pictureEl(kit, 'crossroads-front')];
+    sky.append(pictures[0]);
+    land.append(pictures[1], h('div.xr-words', { 'data-testid': 'xr-words', html: `<svg viewBox="${kit.crossroads.viewBox}">${SIGN_WORDS}</svg>` }));
+    await Promise.all(pictures.map((p) => p.decode().catch(() => undefined)));
+  }).catch(() => undefined).then(() => {
+    root.classList.add('ready');
+    for (const el of [sky, clouds, land]) appear(el, opened);
+    // The Tower is one tap away: draw it while she looks around.
+    setTimeout(() => { if (root.isConnected) void prepareTowerHome().catch(() => undefined); }, 400);
+  });
   requestAnimationFrame(() => {
     place();
     void document.fonts.ready.then(() => { if (root.isConnected) place(); });
     window.addEventListener('resize', place);
-    const stop = ambientLoop(root, { petals, clouds: scene });
+    const stop = ambientLoop({ petals, clouds });
     app.onLeave = () => { window.removeEventListener('resize', place); stop(); };
     if (opts.pulseEnter) pulse(enterBtn);
   });
