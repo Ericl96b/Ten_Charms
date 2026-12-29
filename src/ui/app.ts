@@ -34,6 +34,13 @@ export function applySettings(): void {
   setVolumes(s.music, s.sfx);
 }
 
+/** Runs after each change of screen. */
+let shown: (screen: HTMLElement) => void = () => {};
+
+export function onShown(then: (screen: HTMLElement) => void): void {
+  shown = then;
+}
+
 /** Replaces the current screen. `mode` picks the transition. */
 export function show(next: HTMLElement, music: MusicId | null, mode: 'fade' | 'none' = 'fade'): void {
   app.onLeave?.();
@@ -50,4 +57,5 @@ export function show(next: HTMLElement, music: MusicId | null, mode: 'fade' | 'n
   } else {
     old?.remove();
   }
+  shown(next);
 }

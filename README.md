@@ -28,6 +28,7 @@ npm run preview
 | `npm run gate` | **Everything, required before committing** (about 20 minutes). `TESTING.md` has the targeted commands for iterating |
 | `npm run test:e2e` | Browser suite one test at a time, about 40 minutes (WebKit at 375×667, 390×844, 440×956; Chromium with an Android user agent at 412×892). Run both builds first |
 | `node scripts/simulate-cove.ts [matches] [rounds]` | Mermaid Cove's simulation: phase difficulty, every stop's win rate and star thresholds, and a check that no match breaks a rule. Prints its results (about a minute for `700 40`) |
+| `node scripts/playlog.mjs pull` | Downloads players' play notes to `private/playlog/`, using the owner's own Cloudflare sign-in. `report` sums them up, and `name <CODE> main\|owner\|other` says whose a player code is. Needs `npm ci --prefix receiver` once |
 | `node scripts/compare-shots.mjs [tags]` | Compares the screenshots from the last browser run with a saved baseline in `qa-screenshots/cr01/baseline/`. Tags name what may differ: `settings-icon`, `map-current`, `table` |
 
 ## Layout
@@ -41,9 +42,22 @@ npm run preview
 | `src/content.ts` | Title, roster, dialogue, stops, unlocks, Charms |
 | `src/ui/` | Table, set pieces, screens, audio, styles. `screens/glade.ts` is the Moonlit Glade's map and `fx/fog.ts` its drifting clouds; `screens/cove.ts` is Mermaid Cove's map, `cove/water.ts` its moving water and `table/tide.ts` the Tide at the table |
 | `src/dev/` | Test hooks, compiled out of production builds |
+| `receiver/` | The play notes' receiver: a Cloudflare Worker and its database table. `src/meta/playnote.ts` holds the one checker that the game's tests, the receiver and the download all use |
 | `src/ui/tower/` | The Tower's art (`art.ts` lays out the floors, `paint.ts` decodes and draws the pictures), skies, ambient life, hearts and the lift between floors. `screens/crossroads.ts`, `screens/tower.ts` and `screens/tower-end.ts` are its screens |
 | `public/art/` | The card backs, tablecloths, win screen and Mermaid Cove's map, and the Tower's hand-drawn pictures (WebP) with `kit.json`, which gives each one's size and place in the tower's units; the game only chooses and places them. Loaded from the first visit to the Crossroads on. `scripts/export-tower-art.mjs <folder>` writes the Tower's part from the masters, by hand, but **empties the whole folder first**, so restore the rest (and the open gate in `scenes/crossroads-front.webp`) from git afterwards; the build never needs the masters |
 | `assets/portraits/`, `assets/audio/` | Drop-in art and sound |
+
+## Play notes
+
+The game can send notes about how matches go, to help tune its difficulty. It asks once, after a first match, and **sends nothing unless the player says yes**.
+
+- **What's in them:** each finished or forfeited match (when, opponents, rules, result, scores, stars, minutes played, the settings for hints and speed, and each round's phases, turns and points), each Tower climb's end, and once, the progress so far. Each carries a random ID made on that phone and a short player code such as `ROSE-4821`.
+- **What's never in them:** a name, an email, a location, or anything typed. The receiver doesn't store the sender's internet address.
+- **Turning it off:** Settings → **Share play notes** → **Off**. It stops at once, and unsent notes are thrown away. **See what's shared** shows the player code and the latest note exactly as sent, and has **Delete what I've shared**.
+- **How long they're kept:** one year.
+- The game never waits for the receiver. With no connection, notes wait on the phone and go later. Backup codes hold nothing about sharing.
+
+The receiver stores notes and deletes them, and never gives any out. To change it, edit `receiver/`, then run `npx wrangler deploy` there. Setting `OPEN` to `"no"` in `receiver/wrangler.jsonc` and deploying stops it taking new notes, without a game update. Development builds send to `scripts/playlog-standin.ts` on the same PC instead, and a production build sends only from the live site.
 
 ## Major choices
 

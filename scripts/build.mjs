@@ -12,6 +12,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dev = process.argv.includes('--dev');
 const out = join(root, dev ? 'dist-dev' : 'dist');
 
+// Where play notes go. Only the live site's own build knows the real receiver; a development build, which every test
+// of sending uses, knows only the stand-in on this PC (scripts/playlog-standin.ts).
+const RECEIVER = dev ? 'http://localhost:4176' : 'https://ten-charms-notes.ericl96b.workers.dev';
+const PLAY_HOST = dev ? 'localhost' : 'ericl96b.github.io';
+/** Swapped for the version once it's known, since the version comes from the built files. */
+const BUILD = '@@BUILD@@';
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
@@ -42,6 +49,9 @@ await build({
   outfile: join(out, 'app.js'),
   define: {
     __DEV__: JSON.stringify(dev),
+    __RECEIVER__: JSON.stringify(RECEIVER),
+    __PLAY_HOST__: JSON.stringify(PLAY_HOST),
+    __BUILD__: JSON.stringify(BUILD),
     __PORTRAITS__: JSON.stringify(portraits),
     __AUDIO_FILES__: JSON.stringify(audio),
   },
@@ -70,6 +80,7 @@ const files = walk(out).map((p) => relative(out, p).replaceAll('\\', '/')).filte
 const hash = createHash('sha256');
 for (const f of files.sort()) hash.update(f).update(readFileSync(join(out, f)));
 const version = hash.digest('hex').slice(0, 12);
+writeFileSync(join(out, 'app.js'), readFileSync(join(out, 'app.js'), 'utf8').replaceAll(BUILD, version));
 const sw = readFileSync(join(root, 'src', 'sw.js'), 'utf8')
   .replace('__VERSION__', version)
   .replace('__ASSETS__', JSON.stringify(['./', ...files.filter((f) => f !== 'index.html'), 'index.html']));

@@ -78,7 +78,12 @@ test('production build has no developer hooks and no outside network calls', asy
   // And the Tower's: setting a climb up, forcing a floor's result, and holding the ambient motion still.
   for (const hook of ['towerSet', 'forceFloor', 'freezeAmbient']) expect(js).not.toContain(hook);
   const css = await (await request.get('http://localhost:4175/app.css')).text();
-  expect(js + css).not.toMatch(/fonts\.googleapis|https?:\/\/(?!www\.w3\.org)/);
+  // The one address allowed, whole and only once: the play notes' receiver, used only after she says yes.
+  const receiver = '"https://ten-charms-notes.ericl96b.workers.dev"';
+  expect(js.split(receiver)).toHaveLength(2);
+  expect(js.replace(receiver, '') + css).not.toMatch(/fonts\.googleapis|https?:\/\/(?!www\.w3\.org)/);
+  // And the development build, which the other tests use, doesn't know it at all.
+  expect(await (await request.get('http://localhost:4174/app.js')).text()).not.toContain('workers.dev');
 });
 
 test('an update shows the toast, never reloads on its own, and applies on tap', async ({ page }, info) => {

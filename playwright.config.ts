@@ -34,6 +34,8 @@ export default defineConfig({
     isMobile: false,
     deviceScaleFactor: 2,
     baseURL: 'http://localhost:4174/',
+    // Every test starts having said No thanks to play notes, so the question never covers a map. Its own tests clear this.
+    storageState: { cookies: [], origins: ['http://localhost:4174', 'http://localhost:4175'].map((origin) => ({ origin, localStorage: [{ name: 'ten-charms.playlog', value: '{"answer":"no"}' }] })) },
     actionTimeout: 15_000,
     trace: 'off',
     video: 'off',
@@ -60,5 +62,7 @@ export default defineConfig({
   webServer: [
     { command: 'node scripts/serve.mjs dist-dev 4174', port: 4174, reuseExistingServer: true },
     { command: 'node scripts/serve.mjs dist 4175', port: 4175, reuseExistingServer: true },
+    // Development builds send play notes here, never to the real receiver.
+    { command: 'node scripts/playlog-standin.ts 4176', port: 4176, reuseExistingServer: true },
   ],
 });

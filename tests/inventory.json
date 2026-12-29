@@ -912,6 +912,90 @@
   "timing": "real"
  },
  {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: a copy of the real game on this PC sends nothing, even after a yes",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: a new player is asked only after a first match, and No thanks is final",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: at most 300 wait, and the oldest go first",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: backup codes carry none of it, and a reset turns it off and can delete what was shared",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: closing the window means no",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: deleting works at once online, and is remembered while offline",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: no connection, a broken receiver and a lost answer never hold up the game or double a note",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: the question waits for a story scene to finish",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: the Tower: a forfeit, a last heart, and ending a climb by choice",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: the window and the sheet fit every size",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: time on the map with a match left for later is not counted as playing",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: turning it off mid-match stops at once, and a match joined partway says so",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: when storage is full, the notes give way and the save does not",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: yes sends progress, then a whole match once, even across a reload",
+  "project": "android",
+  "skipped": false
+ },
+ {
   "file": "zz-coverage.spec.ts",
   "title": "11. juice coverage: every animation and sound event fired during the suite",
   "project": "android",
@@ -1834,6 +1918,90 @@
   "project": "max",
   "skipped": false,
   "timing": "real"
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: a copy of the real game on this PC sends nothing, even after a yes",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: a new player is asked only after a first match, and No thanks is final",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: at most 300 wait, and the oldest go first",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: backup codes carry none of it, and a reset turns it off and can delete what was shared",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: closing the window means no",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: deleting works at once online, and is remembered while offline",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: no connection, a broken receiver and a lost answer never hold up the game or double a note",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: the question waits for a story scene to finish",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: the Tower: a forfeit, a last heart, and ending a climb by choice",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: the window and the sheet fit every size",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: time on the map with a match left for later is not counted as playing",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: turning it off mid-match stops at once, and a match joined partway says so",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: when storage is full, the notes give way and the save does not",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: yes sends progress, then a whole match once, even across a reload",
+  "project": "max",
+  "skipped": false
  },
  {
   "file": "zz-coverage.spec.ts",
@@ -2808,6 +2976,90 @@
   "timing": "real"
  },
  {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: a copy of the real game on this PC sends nothing, even after a yes",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: a new player is asked only after a first match, and No thanks is final",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: at most 300 wait, and the oldest go first",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: backup codes carry none of it, and a reset turns it off and can delete what was shared",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: closing the window means no",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: deleting works at once online, and is remembered while offline",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: no connection, a broken receiver and a lost answer never hold up the game or double a note",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: the question waits for a story scene to finish",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: the Tower: a forfeit, a last heart, and ending a climb by choice",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: the window and the sheet fit every size",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: time on the map with a match left for later is not counted as playing",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: turning it off mid-match stops at once, and a match joined partway says so",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: when storage is full, the notes give way and the save does not",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: yes sends progress, then a whole match once, even across a reload",
+  "project": "ref",
+  "skipped": false
+ },
+ {
   "file": "zz-coverage.spec.ts",
   "title": "11. juice coverage: every animation and sound event fired during the suite",
   "project": "ref",
@@ -3724,6 +3976,90 @@
   "project": "se",
   "skipped": false,
   "timing": "real"
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: a copy of the real game on this PC sends nothing, even after a yes",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: a new player is asked only after a first match, and No thanks is final",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: at most 300 wait, and the oldest go first",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: backup codes carry none of it, and a reset turns it off and can delete what was shared",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: closing the window means no",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: deleting works at once online, and is remembered while offline",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: no connection, a broken receiver and a lost answer never hold up the game or double a note",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: the question waits for a story scene to finish",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: the Tower: a forfeit, a last heart, and ending a climb by choice",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: the window and the sheet fit every size",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: time on the map with a match left for later is not counted as playing",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: turning it off mid-match stops at once, and a match joined partway says so",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: when storage is full, the notes give way and the save does not",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "27-playlog.spec.ts",
+  "title": "play notes: yes sends progress, then a whole match once, even across a reload",
+  "project": "se",
+  "skipped": false
  },
  {
   "file": "zz-coverage.spec.ts",

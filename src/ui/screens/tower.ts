@@ -8,6 +8,7 @@ import { setMusicLayers, sfx, type MusicId } from '../audio/audio.ts';
 import { h } from '../dom.ts';
 import { SOFT, SPRING, animate, fx, motion } from '../fx/motion.ts';
 import { confirmSheet, openSheet, type Sheet } from '../overlays.ts';
+import { climbEnded } from '../playlog.ts';
 import { ambientLife, track, type AmbientKind } from '../tower/ambient.ts';
 import { ART_W, FLOOR_H, POLE_FOOT, floorHeight, floorLook, loadKit, type TowerKit } from '../tower/art.ts';
 import { heartEl, heartsRow } from '../tower/hearts.ts';
@@ -161,6 +162,7 @@ export function towerHome(kit: TowerKit): HTMLElement {
     const s = confirmSheet('End this climb?', `Your climb will end on Floor ${n}. Your best floor is kept.`, 'End climb', () => {
       const end = endClimb(save);
       persist();
+      climbEnded(end);
       fx('tower.climbEnded');
       runOver(end);
     }, 'Keep climbing');

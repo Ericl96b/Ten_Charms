@@ -60,6 +60,10 @@ The Tower update could change only a map's top bar and the Tower's own sections 
 
 **Private files.** `24-tower-art-parity.spec.ts` compares against references that live only in `private/`. Where `private/art-overhaul/review/stop2/references-set2` is missing, its skip doesn't fail the inventory check, which prints a note instead. Everywhere else it must run.
 
+## Play note tests
+
+`27-playlog.spec.ts` covers asking, sending, turning off, deleting, being offline, a broken or slow receiver, full storage, reloads, forfeits and every way a climb can end, at every size. It sends to `scripts/playlog-standin.ts` on port 4176, which Playwright starts, and which runs the receiver's own code over a database in memory. No test contacts the real receiver. Every other browser test starts with a saved "No thanks" (`storageState` in `playwright.config.ts`), so the question never covers a map. `tests/unit/playlog.test.ts` covers building and checking notes, the receiver, and the owner's download and report. The production build test allows exactly one outside address, the receiver's.
+
 ## Mermaid Cove tests
 
 `26-cove.spec.ts` covers the map, the Tide and the Current at the table, the five-player boss table at every size, a whole match through the real controls, and the rewards. Tests titled `cove flow: …` speed up their waits with `setTestScale`; the rest run in real time. `tests/unit/cove.test.ts` covers the rules, fair play under both, progress and saves. `node scripts/simulate-cove.ts 700 40` plays every stop with the strongest bot in the player's seat, prints the win rates and the rounds the star targets come from, and fails on any illegal move, stall or lost card.

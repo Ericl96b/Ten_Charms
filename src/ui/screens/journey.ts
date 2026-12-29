@@ -13,6 +13,7 @@ import { sfx, type MusicId } from '../audio/audio.ts';
 import { h, wait } from '../dom.ts';
 import { SOFT, SPRING, animate, fx, motion, setFxLayer } from '../fx/motion.ts';
 import { closeAllSheets, openSheet, tooltip } from '../overlays.ts';
+import { matchResumed, matchStarted } from '../playlog.ts';
 import { bossIntro, lunariaIntro, marisolIntro } from '../table/boss.ts';
 import { Table } from '../table/table.ts';
 import { collectionScreen } from './collection.ts';
@@ -549,6 +550,7 @@ export function startFromMode(mode: MatchMode, lineup: BotId[], variant: Variant
   match.ui.slots = phase === null ? [] : PHASES[phase].map(() => []);
   app.save.match = match;
   persist();
+  matchStarted(match);
   void openTable(match, events);
 }
 
@@ -573,6 +575,7 @@ async function openTable(match: SavedMatch, events: GameEvent[]): Promise<void> 
 
 /** Picks a saved match back up exactly where it was. */
 export function resumeMatch(match: SavedMatch): void {
+  matchResumed(match);
   const table = new Table(match, false);
   const root = table.mount();
   show(root, tableMusic(match), 'none');

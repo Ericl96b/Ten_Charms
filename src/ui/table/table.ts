@@ -14,6 +14,7 @@ import { backEl, candleSvg, cardEl, garlandSvg, icon, portraitEl, preloadWinArt,
 import { setTension, sfx } from '../audio/audio.ts';
 import { clear, h, rectOf, wait } from '../dom.ts';
 import { SPRING, animate, burst, center, finishAll, fx, motion, pause, rollNumber, setFxLayer, setRate } from '../fx/motion.ts';
+import { matchEvents, matchFinished } from '../playlog.ts';
 import { charmToast, closeAllSheets, confirmSheet, invalid, noteToast, openSheet, tooltip } from '../overlays.ts';
 import { startAmbient, startBossAmbient, startFogAmbient } from './ambient.ts';
 import { dealAnimation, hitMoment, layDownMoment, otherLayDownMoment, outMoment, reshuffleMoment, roundEndMoment, skipOnHerMoment, skipOnBotMoment } from './moments.ts';
@@ -1274,6 +1275,7 @@ export class Table {
     this.syncSlotShape();
     const earned = applyEvents(app.save, this.match, events);
     persist();
+    matchEvents(this.match, events);
     earned.forEach((c) => charmToast(c));
   }
 
@@ -1593,6 +1595,7 @@ export class Table {
   async endMatch(): Promise<void> {
     if (!this.alive) return;
     const summary: MatchSummary = finishMatch(app.save, this.match);
+    matchFinished(this.match, summary, false);
     if (this.game.winners.includes(0) && this.match.boss) await bossDefeatMoment(this);
     if (summary.liftedFog) await lunariaDefeatMoment(this);
     if (summary.humanWon && isMarisolBoss(this.match)) await marisolDefeatMoment(this);
@@ -1710,6 +1713,7 @@ export class Table {
   forfeit(): void {
     confirmSheet('Forfeit this match?', 'It will count as a loss.', 'Forfeit', () => {
       const summary = finishMatch(app.save, this.match, true);
+      matchFinished(this.match, summary, true);
       const finished = this.match;
       app.save.match = null;
       persist();

@@ -251,15 +251,26 @@ export function loadSave(): SaveData {
 
 let lastGood: string | null = null;
 
+/** Asked to free some room when the save doesn't fit. Returns whether it could. */
+let makeRoom: () => boolean = () => false;
+
+export function onStorageFull(free: () => boolean): void {
+  makeRoom = free;
+}
+
 export function writeSave(data: SaveData): void {
-  try {
+  const write = () => {
     const text = JSON.stringify(data);
     if (lastGood === null) lastGood = localStorage.getItem(KEY);
     if (lastGood) localStorage.setItem(BACKUP_KEY, lastGood);
     localStorage.setItem(KEY, text);
     lastGood = text;
+  };
+  try {
+    write();
   } catch {
-    // Storage can be full or blocked. The game keeps playing from memory.
+    // Storage can be full or blocked. The play notes give way first; after that, the game keeps playing from memory.
+    try { if (makeRoom()) write(); } catch { /* still no room */ }
   }
 }
 

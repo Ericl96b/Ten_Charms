@@ -1,0 +1,25 @@
+{
+  // The play notes' receiver. `npx wrangler deploy` from this folder. No keys or account details belong here.
+  "name": "ten-charms-notes",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Nothing about a request is kept, not even in Cloudflare's own logs for the owner.
+  "observability": { "enabled": false },
+  "vars": {
+    "ORIGIN": "https://ericl96b.github.io",
+    // Set to "no" and deploy to stop taking notes. The game carries on, and deleting still works.
+    "OPEN": "yes",
+    "KEEP_DAYS": "365"
+  },
+  // Clears notes past KEEP_DAYS, once a day.
+  "triggers": { "crons": ["17 9 * * *"] },
+  "ratelimits": [
+    { "name": "PER_SENDER", "namespace_id": "4101", "simple": { "limit": 40, "period": 60 } },
+    { "name": "EVERYONE", "namespace_id": "4102", "simple": { "limit": 600, "period": 60 } }
+  ],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "ten-charms-notes", "database_id": "912f2dbd-8bbd-40f2-9e1e-4840ddc21d6f", "migrations_dir": "migrations" }
+  ]
+}

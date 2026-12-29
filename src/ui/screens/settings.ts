@@ -8,7 +8,9 @@ import { h } from '../dom.ts';
 import { SOFT, animate } from '../fx/motion.ts';
 import { confirmSheet, invalid, noteToast, openSheet } from '../overlays.ts';
 import { CREDITS } from '../../credits.ts';
+import { resetSharing, saveReplaced, sharingDetails } from '../playlog.ts';
 import { journey, mapMusic } from './journey.ts';
+import { sharingRow } from './sharing.ts';
 
 function row(label: string, control: HTMLElement): HTMLElement {
   return h('div.set-row', null, h('span.set-label', null, label), control);
@@ -64,6 +66,7 @@ export function settingsScreen(inMatch: boolean): void {
       row('Reduced motion', onOff('reducedMotion', 'reduced-motion')),
       row('Gentle hints', onOff('hints', 'hints')),
       row('Confirm discard', onOff('confirmDiscard', 'confirm-discard')),
+      sharingRow(row),
       h('button.btn.secondary.wide', { 'data-testid': 'backup', onclick: () => backupSheet() }, 'Backup & Restore'),
       h('button.btn.secondary.wide', { 'data-testid': 'credits', onclick: () => creditsSheet() }, 'Credits & licenses'),
       inMatch ? null : h('button.btn.ghost.wide', { 'data-testid': 'reset', onclick: () => resetFlow(close) }, 'Reset all progress'),
@@ -111,6 +114,7 @@ function confirmImport(data: SaveData, closeOuter: () => Promise<void>): void {
   confirmSheet('Restore this backup?', `${saveSummary(data)}. This replaces what's on this phone.`, 'Restore', () => {
     app.save = { ...data, match: null };
     persist();
+    saveReplaced();
     applySettings();
     void closeOuter();
     document.querySelector('[data-testid="settings-screen"]')?.remove();
@@ -123,12 +127,16 @@ function resetFlow(closeSettings: () => void): void {
   confirmSheet('Reset all progress?', 'Stars, Charms, unlocks and stats will all be erased.', 'Continue', () => {
     const input = h('input.text-input', { type: 'text', placeholder: 'RESET', 'data-testid': 'reset-input', autocapitalize: 'characters', 'aria-label': 'Type RESET to confirm' }) as HTMLInputElement;
     const go = h('button.btn.primary.wide', { 'data-testid': 'reset-confirm' }, 'Erase everything');
-    const s = openSheet([h('p.sheet-text', null, 'Type RESET to confirm.'), input, go], { title: 'Are you sure?' });
+    // Off is where a reset leaves sharing. What was already shared is her choice, so it's offered here.
+    const also = h('input', { type: 'checkbox', 'data-testid': 'reset-shared' }) as HTMLInputElement;
+    const shared = sharingDetails().sent ? h('label.check-row', null, also, h('span', null, "Also delete the play notes I've shared")) : null;
+    const s = openSheet([h('p.sheet-text', null, 'Type RESET to confirm.'), input, ...(shared ? [shared] : []), go], { title: 'Are you sure?' });
     go.addEventListener('click', () => {
       if (input.value !== 'RESET') { invalid(input, 'Type RESET to confirm.'); return; }
       clearSave();
       app.save = defaultSave();
       persist();
+      resetSharing(also.checked);
       applySettings();
       void s.close();
       closeSettings();

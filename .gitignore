@@ -7,3 +7,4 @@ playwright-report/
 private/
 qa-screenshots/
 *.log
+.wrangler/

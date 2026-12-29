@@ -1,13 +1,15 @@
 // Startup: the shell, the install helper, the splash, then the map or the match in progress.
 import { TITLE } from './content.ts';
 import { requestPersistence } from './meta/save.ts';
-import { app, initShell, persist, show } from './ui/app.ts';
+import { app, initShell, onShown, persist, show } from './ui/app.ts';
 import { icon, petalSvg, roseIllustration } from './ui/art.ts';
 import { resumePending, setHidden, sfx, unlockAudio } from './ui/audio/audio.ts';
 import { h, wait } from './ui/dom.ts';
 import { SPRING, animate, fx, setFxLayer } from './ui/fx/motion.ts';
 import { noteToast } from './ui/overlays.ts';
+import { startPlayLog } from './ui/playlog.ts';
 import { journey, mapMusic, resumeMatch } from './ui/screens/journey.ts';
+import { askOnMap } from './ui/screens/sharing.ts';
 import { installDevHooks } from './dev/hooks.ts';
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -151,6 +153,10 @@ async function boot(): Promise<void> {
   await installHelper();
   await splash();
   if (saved) resumeMatch(saved);
+  startPlayLog();
+  // Never on top of the install card or the splash: from here on, each map asks once it's settled.
+  onShown(askOnMap);
+  if (app.current) askOnMap(app.current);
 }
 
 boot().catch((err: unknown) => startup.tenCharmsStartupFailed?.(String(err)));
