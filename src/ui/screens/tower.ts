@@ -3,7 +3,7 @@ import type { BotId } from '../../bots/profiles.ts';
 import { BOTS, LINES, TOWER_HEARTS } from '../../content.ts';
 import { displayPhase, phaseText } from '../../engine/phases.ts';
 import { persist, app, show } from '../app.ts';
-import { icon, portraitEl } from '../art.ts';
+import { icon, portraitEl, warmTableArt } from '../art.ts';
 import { setMusicLayers, sfx, type MusicId } from '../audio/audio.ts';
 import { h } from '../dom.ts';
 import { SOFT, SPRING, animate, fx, motion } from '../fx/motion.ts';
@@ -250,6 +250,7 @@ export function openFloorIntro(home: HTMLElement): void {
       h('span', null, heartsLeft === 1 ? '1 heart left' : `${heartsLeft} hearts left`)),
   );
   const begin = h('button.btn.primary.play', { 'data-testid': 'begin-floor', html: `${icon('play')}<span>Begin floor</span>`, onclick: () => startFloor() });
+  warmTableArt(app.save.equipped.back, app.save.equipped.cloth);
   introSheet = openSheet(h('div.floor-intro', { 'data-testid': 'floor-intro' },
     h('small.kicker', { 'data-testid': 'intro-kicker' }, `TIER ${tier} · ${skyName(tier).toUpperCase()}`),
     h('h2.fi-title', { 'data-testid': 'intro-title' }, guardian ? `Guardian Floor ${floor}` : `Floor ${floor}`),

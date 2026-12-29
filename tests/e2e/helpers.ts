@@ -58,7 +58,7 @@ export async function patch(page: Page, source: string): Promise<void> {
 /** Finds a point where this element is really on top, once it has stopped travelling. */
 export async function pointOn(page: Page, selector: string): Promise<{ x: number; y: number }> {
   const deadline = Date.now() + 15_000;
-  let last = '';
+  let last: { cx: number; cy: number } | null = null;
   let steady = 0;
   while (Date.now() < deadline) {
     const found = await page.evaluate((sel) => {
@@ -75,15 +75,16 @@ export async function pointOn(page: Page, selector: string): Promise<{ x: number
             const x = r.left + r.width * side;
             const y = r.top + r.height * fy;
             const hit = document.elementFromPoint(x, y);
-            if (hit && (hit === el || el.contains(hit))) return { x, y, key: `${Math.round(r.left)},${Math.round(r.top)}` };
+            if (hit && (hit === el || el.contains(hit))) return { x, y, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
           }
         }
       }
       return null;
     }, selector);
-    steady = found && found.key === last ? steady + 1 : 0;
+    // The center, because a pulsing pile grows and shrinks around it: its corners never hold still.
+    steady = found && last && Math.hypot(found.cx - last.cx, found.cy - last.cy) < 0.5 ? steady + 1 : 0;
     if (found && steady >= 3) return { x: found.x, y: found.y };
-    last = found?.key ?? '';
+    last = found;
     await page.waitForTimeout(90);
   }
   throw new Error(`No tappable point on ${selector}`);

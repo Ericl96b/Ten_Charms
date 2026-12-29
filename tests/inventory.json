@@ -633,7 +633,7 @@
  },
  {
   "file": "18-tower-nav.spec.ts",
-  "title": "tower: the Map 3 gate and sign show the toast; the Tower card and the tower both open Tower home",
+  "title": "tower: the gate and the sign open Mermaid Cove; the Tower card and the tower both open Tower home",
   "project": "android",
   "skipped": false,
   "timing": "real"
@@ -851,6 +851,62 @@
  {
   "file": "25-tower-captures.spec.ts",
   "title": "tower: capture: the Guardians, every floor result, and the run-over screen",
+  "project": "android",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove flow: a whole match at Marisol's table plays to the end through the real controls",
+  "project": "android",
+  "skipped": false,
+  "timing": "fast"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove flow: beating Marisol earns her stars, her card back and Tidecaller",
+  "project": "android",
+  "skipped": false,
+  "timing": "fast"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: five fit at Marisol's table, with nothing over the piles, the tide meter or the players",
+  "project": "android",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: low tide lends either of the top two discards, and high tide neither",
+  "project": "android",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the Current waits for her card, survives a reload, and moves every card one seat to the left",
+  "project": "android",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the map is remembered, a locked stop says what opens it, and the signpost leads back",
+  "project": "android",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the Play button and reward chip stay on screen and clear of everything, for every stop",
+  "project": "android",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the water stands still under Reduced Motion, and flows without it",
   "project": "android",
   "skipped": false,
   "timing": "real"
@@ -1501,7 +1557,7 @@
  },
  {
   "file": "18-tower-nav.spec.ts",
-  "title": "tower: the Map 3 gate and sign show the toast; the Tower card and the tower both open Tower home",
+  "title": "tower: the gate and the sign open Mermaid Cove; the Tower card and the tower both open Tower home",
   "project": "max",
   "skipped": false,
   "timing": "real"
@@ -1719,6 +1775,62 @@
  {
   "file": "25-tower-captures.spec.ts",
   "title": "tower: capture: the Guardians, every floor result, and the run-over screen",
+  "project": "max",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove flow: a whole match at Marisol's table plays to the end through the real controls",
+  "project": "max",
+  "skipped": false,
+  "timing": "fast"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove flow: beating Marisol earns her stars, her card back and Tidecaller",
+  "project": "max",
+  "skipped": false,
+  "timing": "fast"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: five fit at Marisol's table, with nothing over the piles, the tide meter or the players",
+  "project": "max",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: low tide lends either of the top two discards, and high tide neither",
+  "project": "max",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the Current waits for her card, survives a reload, and moves every card one seat to the left",
+  "project": "max",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the map is remembered, a locked stop says what opens it, and the signpost leads back",
+  "project": "max",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the Play button and reward chip stay on screen and clear of everything, for every stop",
+  "project": "max",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the water stands still under Reduced Motion, and flows without it",
   "project": "max",
   "skipped": false,
   "timing": "real"
@@ -2417,7 +2529,7 @@
  },
  {
   "file": "18-tower-nav.spec.ts",
-  "title": "tower: the Map 3 gate and sign show the toast; the Tower card and the tower both open Tower home",
+  "title": "tower: the gate and the sign open Mermaid Cove; the Tower card and the tower both open Tower home",
   "project": "ref",
   "skipped": false,
   "timing": "real"
@@ -2635,6 +2747,62 @@
  {
   "file": "25-tower-captures.spec.ts",
   "title": "tower: capture: the Guardians, every floor result, and the run-over screen",
+  "project": "ref",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove flow: a whole match at Marisol's table plays to the end through the real controls",
+  "project": "ref",
+  "skipped": false,
+  "timing": "fast"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove flow: beating Marisol earns her stars, her card back and Tidecaller",
+  "project": "ref",
+  "skipped": false,
+  "timing": "fast"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: five fit at Marisol's table, with nothing over the piles, the tide meter or the players",
+  "project": "ref",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: low tide lends either of the top two discards, and high tide neither",
+  "project": "ref",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the Current waits for her card, survives a reload, and moves every card one seat to the left",
+  "project": "ref",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the map is remembered, a locked stop says what opens it, and the signpost leads back",
+  "project": "ref",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the Play button and reward chip stay on screen and clear of everything, for every stop",
+  "project": "ref",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the water stands still under Reduced Motion, and flows without it",
   "project": "ref",
   "skipped": false,
   "timing": "real"
@@ -3279,7 +3447,7 @@
  },
  {
   "file": "18-tower-nav.spec.ts",
-  "title": "tower: the Map 3 gate and sign show the toast; the Tower card and the tower both open Tower home",
+  "title": "tower: the gate and the sign open Mermaid Cove; the Tower card and the tower both open Tower home",
   "project": "se",
   "skipped": false,
   "timing": "real"
@@ -3497,6 +3665,62 @@
  {
   "file": "25-tower-captures.spec.ts",
   "title": "tower: capture: the Guardians, every floor result, and the run-over screen",
+  "project": "se",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove flow: a whole match at Marisol's table plays to the end through the real controls",
+  "project": "se",
+  "skipped": false,
+  "timing": "fast"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove flow: beating Marisol earns her stars, her card back and Tidecaller",
+  "project": "se",
+  "skipped": false,
+  "timing": "fast"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: five fit at Marisol's table, with nothing over the piles, the tide meter or the players",
+  "project": "se",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: low tide lends either of the top two discards, and high tide neither",
+  "project": "se",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the Current waits for her card, survives a reload, and moves every card one seat to the left",
+  "project": "se",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the map is remembered, a locked stop says what opens it, and the signpost leads back",
+  "project": "se",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the Play button and reward chip stay on screen and clear of everything, for every stop",
+  "project": "se",
+  "skipped": false,
+  "timing": "real"
+ },
+ {
+  "file": "26-cove.spec.ts",
+  "title": "cove: the water stands still under Reduced Motion, and flows without it",
   "project": "se",
   "skipped": false,
   "timing": "real"

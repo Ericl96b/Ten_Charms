@@ -8,7 +8,7 @@ import { coveOpen, crossroadsOpen, currentStop, gladeFogged, gladeOpen, gladeSta
 import type { MatchMode, SavedMatch } from '../../meta/save.ts';
 import { app, persist, show } from '../app.ts';
 import { coveMap } from './cove.ts';
-import { icon, portraitEl } from '../art.ts';
+import { icon, portraitEl, warmTableArt } from '../art.ts';
 import { sfx, type MusicId } from '../audio/audio.ts';
 import { h, wait } from '../dom.ts';
 import { SOFT, SPRING, animate, fx, motion, setFxLayer } from '../fx/motion.ts';
@@ -423,6 +423,8 @@ export function gladeIntro(id: GladeStopId): void {
   const best = save.glade.stars[id] ?? 0;
   const fogged = gladeFogged(save);
   const crowned = stop.lineup.includes('lunaria');
+  const cloth = id === 'g3' ? 'mistveil' : save.equipped.cloth;
+  warmTableArt(save.equipped.back, cloth);
   const order = [stop.featured, ...stop.lineup.filter((b) => b !== stop.featured)];
   const pips = h('div.pips', { 'aria-label': `Difficulty ${bot.pips} of 5` });
   for (let i = 0; i < 5; i++) pips.append(h('i', { class: i < bot.pips ? 'on' : '' }));
@@ -445,7 +447,6 @@ export function gladeIntro(id: GladeStopId): void {
       'data-testid': 'begin',
       onclick: () => {
         void sheet.close();
-        const cloth = id === 'g3' ? 'mistveil' : save.equipped.cloth;
         startFromMode({ kind: 'glade', stop: id }, stop.lineup, 'moonlit', save.equipped.back, cloth);
       },
     }, 'Begin'),
@@ -490,6 +491,8 @@ export function matchIntro(index: number): void {
   const bot = BOTS[stop.featured];
   const reward = rewardFor(index);
   const best = save.campaign.stars[index];
+  // Nightshade's table always wears Midnight Garden.
+  warmTableArt(save.equipped.back, index === STOPS.length - 1 ? 'midnight-garden' : save.equipped.cloth);
   const pips = h('div.pips', { 'aria-label': `Difficulty ${bot.pips} of 5` });
   for (let i = 0; i < 5; i++) pips.append(h('i', { class: i < bot.pips ? 'on' : '' }));
   const sheet = openSheet(h('div.intro', { 'data-testid': 'match-intro' },

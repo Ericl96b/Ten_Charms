@@ -11,18 +11,19 @@ import { RETIRED_MOONLIT_PHASES, matchPhases, phaseNumber, phaseSequence, phaseT
 import { createRng } from '../../src/engine/rng.ts';
 import type { GameState, Variant } from '../../src/engine/types.ts';
 import { SCHEMA, defaultTower, exportCode, importCode, migrate, type SaveData } from '../../src/meta/save.ts';
+import { withoutCove } from './helpers.ts';
 
 const FIXTURES = 'tests/fixtures/pre-cr04';
 const fixture = (name: string): Record<string, any> => JSON.parse(readFileSync(join(FIXTURES, `${name}.json`), 'utf8'));
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 /**
- * A save from before the Tower update, as the update loads it, minus only what the update adds: the schema number
- * and an empty Tower. Everything else must be exactly as it was.
+ * A save from before the Tower update, as the game loads it now, minus only what the updates since add: the schema
+ * number, an empty Tower and an empty Mermaid Cove. Everything else must be exactly as it was.
  */
 function withoutTower(after: SaveData, schema: number): Record<string, any> {
   assert.equal(after.schema, SCHEMA);
   assert.deepEqual(after.tower, defaultTower());
-  const { tower, ...rest } = copy(after) as Record<string, any>;
+  const { tower, ...rest } = withoutCove(after);
   void tower;
   return { ...rest, schema };
 }

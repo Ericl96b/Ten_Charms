@@ -10,6 +10,7 @@ import { matchPhases } from '../engine/phases.ts';
 import { applyMotionVars, eventLog, motion } from '../ui/fx/motion.ts';
 import { journey, mapMusic, resumeMatch, startFromMode } from '../ui/screens/journey.ts';
 import { activeTable } from '../ui/table/table.ts';
+import { showTide } from '../ui/table/tide.ts';
 import { drawAttempt, freshRun } from '../meta/tower.ts';
 import type { TowerAttempt } from '../meta/save.ts';
 import { freezeAmbientForTests } from '../ui/tower/ambient.ts';
@@ -130,6 +131,7 @@ export function installDevHooks(): void {
       t.handEls.forEach((el) => el.remove());
       t.handEls.clear();
       t.render();
+      showTide(t);
     },
     autoplay(on: boolean, seedDice?: Dice) {
       autoOn = on;

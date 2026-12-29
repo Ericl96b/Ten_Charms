@@ -199,7 +199,7 @@ export const COVE_STOPS: CoveStop[] = [
   { id: 'r1', place: 'Pearl Shore', featured: 'finn', lineup: ['finn', 'shelby', 'fennel'], format: '4 players', opensAfter: ['c1'], tide: 'high', stars: { two: 14, three: 13 } },
   { id: 'r2', place: 'Pearl Shore', featured: 'inka', lineup: ['inka', 'finn', 'sable'], format: '4 players', opensAfter: ['r1'], tide: 'high', stars: { two: 14, three: 13 } },
   { id: 'c2', place: 'The Twin Bridges', featured: 'barnaby', lineup: ['barnaby', 'coral', 'inka'], format: '4 players', opensAfter: ['l2', 'r2'], tide: 'low', stars: { two: 14, three: 13 } },
-  { id: 'c3', place: 'The Shell Palace', featured: 'marisol', lineup: ['otto', 'marisol', 'finn'], format: '4 players', opensAfter: ['c2'], tide: 'low', stars: { two: 14, three: 13 } },
+  { id: 'c3', place: 'The Shell Palace', featured: 'marisol', lineup: ['otto', 'marisol', 'finn', 'barnaby'], format: '5 players', opensAfter: ['c2'], tide: 'low', stars: { two: 15, three: 14 } },
 ];
 
 export function coveStop(id: CoveStopId): CoveStop {

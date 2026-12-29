@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import sharp from 'sharp';
+import { UNLOCKABLES } from '../../src/content.ts';
 import { WINDOW_DESIGNS, floorLook, floorState, referenceStrip, towerStrip, windowDesign, wholeTower, type TowerKit } from '../../src/ui/tower/art.ts';
 
 const DIR = 'public/art';
@@ -26,8 +27,11 @@ async function colors(piece: string, box?: Box) {
   return { r: r / n, g: g / n, b: b / n, gold: gold / n, lavender: lavender / n };
 }
 
-test('every picture in the kit is on disk, and no other', () => {
-  const listed = Object.values(kit.pieces).map((p) => p.file).sort();
+test('every picture in the kit is on disk, and no other but the rewards, the Cove and the win screen', () => {
+  const of = (type: string, dir: string) => UNLOCKABLES.filter((u) => u.type === type).map((u) => `${dir}/${u.id}.webp`);
+  const listed = [
+    ...Object.values(kit.pieces).map((p) => p.file), ...of('back', 'backs'), ...of('cloth', 'cloths'), 'cove/map.webp', 'win/rose.webp', 'win/scene.webp',
+  ].sort();
   const there = readdirSync(DIR, { recursive: true, encoding: 'utf8' }).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('.webp')).sort();
   assert.deepEqual(there, listed);
 });

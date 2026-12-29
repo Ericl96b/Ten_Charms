@@ -221,6 +221,21 @@ export function preloadWinArt(): void {
   for (const name of ['scene', 'rose']) new Image().src = `art/win/${name}.webp`;
 }
 
+let warmed: HTMLImageElement[] = [];
+
+/**
+ * Unpacks a match's card back and tablecloth while its intro sheet is open. Otherwise that lands on the
+ * table's first frame, where it holds up a boss's entrance. They are kept so the browser doesn't drop them.
+ */
+export function warmTableArt(back: string, cloth: string): void {
+  warmed = [`backs/${back}`, `cloths/${cloth}`].map((name) => {
+    const img = new Image();
+    img.src = `art/${name}.webp`;
+    img.decode().catch(() => undefined);
+    return img;
+  });
+}
+
 export function teacupLid(): string {
   return `<svg class="lid-art" viewBox="0 0 120 40" aria-hidden="true"><ellipse cx="60" cy="30" rx="50" ry="10" fill="#FFF8F4"/><path d="M14 30C20 8 100 8 106 30Z" fill="#FBE4E2"/><circle cx="60" cy="9" r="6" fill="#C9973F"/></svg>`;
 }

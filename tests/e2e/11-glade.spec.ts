@@ -506,7 +506,9 @@ test('glade: Sunrise Garden, the Glade Charms heading, How to Play and Stats', a
   await tap(page, '[data-testid="tab-cloth"]');
   await expect(page.locator('[data-testid="item-sunrise-garden"]')).toHaveAttribute('data-unlocked', '1');
   await tap(page, '[data-testid="tab-charms"]');
-  await expect(page.locator('.glade-sec')).toHaveText('Moonlit Glade');
+  // Mermaid Cove opens with the fog-lift, so its Charms have their own heading below.
+  await expect(page.locator('.glade-sec')).toHaveText(['Moonlit Glade', 'Mermaid Cove']);
+  await expect(page.locator('[data-testid="charm-grid-cove"] .charm-item')).toHaveCount(5);
   await expect(page.locator('[data-testid="charm-grid-glade"] .charm-item')).toHaveCount(5);
   await expect(page.locator('[data-testid="charm-grid"] .charm-item')).toHaveCount(10);
   await tap(page, '[data-testid="nav-stats"]');

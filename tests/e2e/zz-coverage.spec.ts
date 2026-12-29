@@ -21,6 +21,8 @@ const FX = [
   'tower.home', 'tower.climbStart', 'tower.deal', 'tower.flip', 'tower.floorStart', 'tower.floorWon', 'tower.floorLost', 'tower.heartLost', 'tower.heartBack',
   'tower.climb', 'tower.ascent', 'tower.liftSettle', 'tower.tierChange', 'tower.cloudBank', 'tower.tierBanner', 'tower.liftSkip',
   'tower.climbEnded', 'tower.runOver', 'tower.lights', 'tower.newBest',
+  // Mermaid Cove.
+  'cove.water', 'tide.in', 'tide.out', 'tide.pass', 'tide.current', 'marisol.intro', 'marisol.waves', 'marisol.portrait', 'marisol.victory',
 ];
 
 const SOUNDS = [
@@ -30,6 +32,7 @@ const SOUNDS = [
   'fogLift', 'thornBlock', 'wispPuff', 'pageTurn', 'music.gladeFog', 'music.gladeLift', 'music.lunaria', 'music.moonwaltz',
   'towerDeal', 'towerFlip', 'liftRatchet', 'liftBell', 'cloudSwell', 'tierFlourish', 'heartCrack', 'heartBack', 'newBest', 'fairyTwinkle',
   'music.tower', 'music.towerLayers1', 'music.towerLayers2', 'music.towerLayers3', 'music.towerLayers4',
+  'music.cove', 'music.tidesong', 'music.marisol',
 ];
 
 test('11. juice coverage: every animation and sound event fired during the suite', ({}, info) => {

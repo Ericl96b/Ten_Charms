@@ -2,7 +2,7 @@
 import { BOTS, COVE_STOPS, MARISOL_TITLE, TYPE_LABEL, UNLOCKABLES, coveStop, type CoveStop, type CoveStopId } from '../../content.ts';
 import { coveOpenedAt, covePlayStop, coveStars, coveWon } from '../../meta/progress.ts';
 import { app } from '../app.ts';
-import { icon, portraitEl } from '../art.ts';
+import { icon, portraitEl, warmTableArt } from '../art.ts';
 import { drawCoveWater } from '../cove/water.ts';
 import { h } from '../dom.ts';
 import { fx, motion } from '../fx/motion.ts';
@@ -142,6 +142,8 @@ export function coveIntro(id: CoveStopId): void {
   const save = app.save;
   const bot = BOTS[stop.featured];
   const reward = coveReward(id);
+  const cloth = id === 'c3' ? 'tide-pool' : save.equipped.cloth;
+  warmTableArt(save.equipped.back, cloth);
   const order = [stop.featured, ...stop.lineup.filter((b) => b !== stop.featured)];
   const pips = h('div.pips', { 'aria-label': `Difficulty ${bot.pips} of 5` });
   for (let i = 0; i < 5; i++) pips.append(h('i', { class: i < bot.pips ? 'on' : '' }));
@@ -161,7 +163,7 @@ export function coveIntro(id: CoveStopId): void {
       'data-testid': 'begin',
       onclick: () => {
         void sheet.close();
-        startFromMode({ kind: 'cove', stop: id }, stop.lineup, 'cove', save.equipped.back, id === 'c3' ? 'tide-pool' : save.equipped.cloth);
+        startFromMode({ kind: 'cove', stop: id }, stop.lineup, 'cove', save.equipped.back, cloth);
       },
     }, 'Begin'),
   ));

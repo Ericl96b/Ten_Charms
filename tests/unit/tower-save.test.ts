@@ -6,16 +6,17 @@ import { join } from 'node:path';
 import { beforeEach, describe, test } from 'node:test';
 import { gladeWon } from '../../src/meta/progress.ts';
 import { SCHEMA, clearSave, defaultTower, exportCode, importCode, loadSave, migrate, writeSave, type SaveData } from '../../src/meta/save.ts';
+import { withoutCove } from './helpers.ts';
 
 const FIXTURES = 'tests/fixtures/pre-tower';
 const fixture = (name: string): Record<string, any> => JSON.parse(readFileSync(join(FIXTURES, `${name}.json`), 'utf8'));
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
-/** The save as the update loads it, minus only what the update adds. */
+/** The save as the game loads it now, minus only what the Tower and Mermaid Cove add. */
 function withoutTower(after: SaveData): Record<string, any> {
   assert.equal(after.schema, SCHEMA);
   assert.deepEqual(after.tower, defaultTower());
-  const { tower, ...rest } = copy(after) as Record<string, any>;
+  const { tower, ...rest } = withoutCove(after);
   void tower;
   return { ...rest, schema: 2 };
 }

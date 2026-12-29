@@ -78,14 +78,18 @@ test('tower: the Crossroads card shows her best floor', async ({ page }) => {
   await expect(page.locator('[data-testid="tower-best"]')).toHaveText('Best floor 142');
 });
 
-test('tower: the Map 3 gate and sign show the toast; the Tower card and the tower both open Tower home', async ({ page }) => {
+test('tower: the gate and the sign open Mermaid Cove; the Tower card and the tower both open Tower home', async ({ page }) => {
   await openApp(page);
   await towerSave(page, { place: 'crossroads' });
   await page.waitForSelector('[data-map="crossroads"]');
   for (const spot of ['xr-gate', 'xr-sign']) {
     await page.locator(`[data-testid="${spot}"]`).click();
-    await expect(page.locator('.note-toast')).toHaveText('Map 3 is still being built. Check back soon!');
-    await page.waitForSelector('.note-toast', { state: 'detached', timeout: 5000 });
+    await page.waitForSelector('[data-map="cove"]');
+    await settled(page);
+    await expect(page.locator('[data-testid="cove-c1"]')).toHaveAttribute('data-state', 'current');
+    await tap(page, '[data-testid="map-crossroads"]');
+    await page.waitForSelector('[data-map="crossroads"]');
+    await settled(page);
   }
   await tap(page, '[data-testid="tower-enter"]');
   await page.waitForSelector('[data-screen="tower"]');
@@ -120,7 +124,7 @@ test('tower: the Crossroads fits without scrolling, and nothing covers the gate,
     const m = await box(page, `[data-testid="${mark}"]`);
     for (const c of covers) expect(overlap(c, m), `${mark} covered`).toBe(false);
   }
-  await expect(page.locator('[data-testid="xr-words"] text')).toHaveText(['Map 3', 'COMING SOON', 'The Tower', 'Map 3']);
+  await expect(page.locator('[data-testid="xr-words"] text')).toHaveText(['Mermaid Cove', 'MAP 3', 'The Tower', 'The Cove']);
 });
 
 test('tower: the Crossroads reveal plays once, lands on the Crossroads with Enter pulsing, and never replays', async ({ page }) => {
