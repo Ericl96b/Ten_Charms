@@ -40,6 +40,7 @@ export function playMatch(
     if (++actions > MAX_ACTIONS_PER_ROUND || state.round > 400) { stalled = true; break; }
     let seat = state.current;
     if (state.stage === 'choose') seat = state.players.findIndex((p) => p.phase === null);
+    if (state.stage === 'pass') seat = state.passing!.indexOf(null);
     const action = decide(lineup[seat], observe(state, seat), rand);
     const result = step(state, action);
     if (!result.ok) {

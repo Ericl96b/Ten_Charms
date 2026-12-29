@@ -1,6 +1,6 @@
 // How to Play: the rules in plain, friendly language.
 import { phaseNumber, phaseSequence, phaseText } from '../../engine/phases.ts';
-import { crossroadsOpen, gladeOpen } from '../../meta/progress.ts';
+import { coveOpen, crossroadsOpen, gladeOpen } from '../../meta/progress.ts';
 import { app, persist } from '../app.ts';
 import { cardEl, icon } from '../art.ts';
 import { h } from '../dom.ts';
@@ -27,6 +27,20 @@ function moonlitSection(sec: (title: string, ...body: (HTMLElement | string)[]) 
     sample([c(23, 2, 'rose'), c(24, 8, 'honey'), c(25, 8, 'moonstone'), c(26, 12, 'moss')]),
   );
   el.dataset.testid = 'moonlit-phases';
+  return el;
+}
+
+/** Mermaid Cove's rules and its list of phases. Shown once the Cove is open. */
+function coveSection(sec: (title: string, ...body: (HTMLElement | string)[]) => HTMLElement): HTMLElement {
+  const el = sec('Mermaid Cove',
+    'Every match in the Cove is played with the Tide. It turns after every two trips around the table, and the shell beside the draw pile counts the turns left. A skipped turn counts too.',
+    h('p', null, h('b', null, 'Low tide'), ': two discards are in reach. Draw from the pile, or take either of the top two discards.'),
+    h('p', null, h('b', null, 'High tide'), ': the discards are under water, so everyone draws from the pile. If the pile ever runs out, the top discard can be taken.'),
+    h('p', null, h('b', null, 'The Current'), " runs only at Queen Marisol's table. Each time the tide comes in, everyone chooses one card, and all of them pass to the left at once."),
+    'The Cove has its own list of ten phases, full of Runs and Color runs.',
+    h('ol.phase-list', null, phaseSequence('cove').map((p) => h('li', null, h('b', null, `Phase ${phaseNumber(p)}`), h('span', null, phaseText(p))))),
+  );
+  el.dataset.testid = 'cove-howto';
   return el;
 }
 
@@ -73,6 +87,7 @@ export function howToPlay(onClose: () => void): void {
       ),
       gladeOpen(app.save) ? moonlitSection(sec) : null,
       crossroadsOpen(app.save) ? towerSection(sec) : null,
+      coveOpen(app.save) ? coveSection(sec) : null,
       sec('Your turn',
         h('ol.steps', null,
           h('li', null, 'Draw one card, from the draw pile or the discard pile.'),

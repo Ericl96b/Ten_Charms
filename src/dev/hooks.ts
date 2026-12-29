@@ -52,7 +52,7 @@ function autoStep(): void {
     if (action.type === 'choosePhase') tapId(`choose-${action.phase}`);
     return;
   }
-  if (!t.myTurn) return;
+  if (!t.myTurn && !t.passing) return;
   const picker = q('[data-testid="target-picker"]');
   if (picker) {
     const open = picker.querySelector<HTMLElement>('.target:not(.off)');
@@ -66,7 +66,7 @@ function autoStep(): void {
   const clickCard = (id: number) => (t.handEls.get(id) as HTMLElement | undefined)?.click();
   switch (action.type) {
     case 'draw':
-      (action.source === 'pile' ? t.drawEl : t.discardEl).click();
+      (action.source === 'pile' ? t.drawEl : action.source === 'under' ? t.underEl! : t.discardEl).click();
       break;
     case 'layDown':
       t.selected = [];
@@ -83,6 +83,11 @@ function autoStep(): void {
       for (const id of [...t.selected]) clickCard(id);
       clickCard(action.cardId);
       (q(`[data-group-id="${action.groupId}"]`) as HTMLElement | null)?.click();
+      break;
+    case 'pass':
+      for (const id of [...t.selected]) clickCard(id);
+      clickCard(action.cardId);
+      t.primaryBtn.click();
       break;
     case 'discard':
       for (const id of [...t.selected]) clickCard(id);

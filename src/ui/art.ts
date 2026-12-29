@@ -43,6 +43,9 @@ const ICONS: Record<string, string> = {
   // The Crossroads: one post, two arrow boards.
   signpost: path('M12 3v18M8.500 21h7', STROKE) + path('M5.500 5h10l2.500 2.500-2.500 2.500h-10ZM18.500 12.500h-10L6 15l2.500 2.500h10Z', STROKE),
   flag: path('M6 21V3.500', STROKE) + path('M6.500 4h11l-2.500 3.500 2.500 3.500h-11Z', 'fill="#E8789A"'),
+  /** The Tide, and the Current. */
+  wave: path('M2 9q2.500-3.500 5 0t5 0 5 0 5 0M2 15q2.500-3.500 5 0t5 0 5 0 5 0', STROKE),
+  current: path('M20 7H8a4 4 0 0 0 0 8h9M9 3 5 7l4 4M13 19l4-4-4-4', STROKE),
   arrowUp: path('M12 19V5M6 11l6-6 6 6', STROKE),
 };
 

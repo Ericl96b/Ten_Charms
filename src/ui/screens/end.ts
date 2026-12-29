@@ -86,16 +86,21 @@ export function showRoundEnd(t: Table): void {
 function historyList(t: { match: SavedMatch }, entries: readonly HistoryEntry[]): HTMLElement {
   const nameOf = (seat: number) => (seat < 0 ? 'First card' : seat === 0 ? 'You' : BOTS[t.match.lineup[seat - 1]].name);
   const list = h('div.history', { 'data-testid': 'history' });
-  const discards = entries.filter((e) => e.kind === 'discard' || e.kind === 'reshuffle');
-  if (discards.length === 0) list.append(h('p.sheet-text', null, 'No discards yet.'));
-  discards.forEach((e, i) => {
+  const discards = entries.filter((e) => e.kind === 'discard' || e.kind === 'reshuffle' || e.kind === 'tide' || e.kind === 'current');
+  if (!discards.some((e) => e.kind === 'discard')) list.append(h('p.sheet-text', null, 'No discards yet.'));
+  let n = 0;
+  discards.forEach((e) => {
+    if (e.kind === 'tide' || e.kind === 'current') {
+      list.append(h('div.hist-note', null, e.kind === 'current' ? 'Everyone passed a card to the left' : e.high ? 'The tide came in' : 'The tide went out'));
+      return;
+    }
     if (e.kind === 'reshuffle') {
       list.append(h('div.hist-note', null, 'Reshuffled into the draw pile'));
       return;
     }
     if (e.kind !== 'discard') return;
     list.append(h('div.hist-row', null,
-      h('span.hist-n', null, i + 1),
+      h('span.hist-n', null, ++n),
       cardEl(e.card, true),
       h('span.hist-text', null,
         h('b', null, cardLabel(e.card)),
@@ -182,7 +187,7 @@ async function victory(t: Table, match: SavedMatch, s: MatchSummary): Promise<vo
   screen.addEventListener('pointerdown', onTap);
   await pause(skipped ? 0 : 900);
 
-  if (match.mode.kind === 'campaign' || match.mode.kind === 'glade') {
+  if (match.mode.kind === 'campaign' || match.mode.kind === 'glade' || match.mode.kind === 'cove') {
     const stars = h('div.vic-stars', { 'data-testid': 'stars', 'aria-label': `${s.stars} of 3 stars` });
     stage.append(stars);
     for (let i = 0; i < 3; i++) {

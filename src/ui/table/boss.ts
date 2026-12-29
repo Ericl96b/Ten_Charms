@@ -1,8 +1,9 @@
 // The bosses' theatrics: Nightshade's entrance and the garden's return to daylight, and Lunaria's entrance and exit.
-import { BOTS, LINES, LUNARIA_TITLE } from '../../content.ts';
+import { BOTS, LINES, LUNARIA_TITLE, MARISOL_TITLE } from '../../content.ts';
 import { icon, mothSvg, portraitEl } from '../art.ts';
 import { playMusic, sfx } from '../audio/audio.ts';
 import { h, rectOf, wait } from '../dom.ts';
+import { tideChips } from '../screens/cove.ts';
 import { SOFT, animate, burst, center, finishAll, fx, motion, pause } from '../fx/motion.ts';
 import type { Table } from './table.ts';
 
@@ -206,4 +207,64 @@ export async function lunariaDefeatMoment(t: Table): Promise<void> {
   mist.remove();
   burst(c.x, c.y, 14, ['petal'], 80);
   await pause(400);
+}
+
+/* ---------- Queen Marisol ---------- */
+
+/** About 4 s, tap to skip. Three waves roll up the screen, and Marisol rises out of them. */
+export function marisolIntro(host: HTMLElement): Promise<void> {
+  return new Promise((resolve) => {
+    fx('marisol.intro');
+    sfx('bossIntro');
+    const overlay = h('div.boss-intro.marisol-intro', { 'data-testid': 'boss-intro' });
+    host.append(overlay);
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      finishAll();
+      playMusic('marisol');
+      void animate(overlay, [{ opacity: 1 }, { opacity: 0 }], { ms: 260 }).then(() => {
+        overlay.remove();
+        resolve();
+      });
+    };
+    overlay.addEventListener('pointerdown', finish);
+    overlay.addEventListener('click', finish);
+    fx('marisol.waves');
+    ['a', 'b', 'c'].forEach((k, i) => {
+      const wave = h(`div.mi-wave.${k}`, { html: '<svg viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16q25-18 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0V24H0Z" fill="currentColor"/><path d="M0 16q25-18 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".85"/></svg>' });
+      overlay.append(wave);
+      void animate(wave, [{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], { ms: 1100, delay: i * 260, ease: SOFT });
+    });
+    const portrait = portraitEl('marisol', 'large', 'intense');
+    const glow = h('div.bi-glow.mi-glow');
+    const title = h('h1.bi-title.li-title', { 'data-testid': 'boss-title' }, MARISOL_TITLE);
+    const line = h('p.bi-line.li-line', { 'data-testid': 'boss-line' }, LINES.marisol.intro!);
+    const chips = tideChips(null, true);
+    overlay.append(h('div.bi-center', null, glow, portrait, title, line, chips));
+    fx('marisol.portrait');
+    void animate(portrait, [{ transform: 'translateY(60px) scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { ms: 800, delay: 1300, ease: SOFT });
+    void animate(glow, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1)' }], { ms: 900, delay: 1300, ease: SOFT });
+    void animate(title, [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'scale(1)' }], { ms: 500, delay: 1900, ease: SOFT });
+    void animate(line, [{ opacity: 0 }, { opacity: 1 }], { ms: 500, delay: 2500 });
+    void animate(chips, [{ opacity: 0, transform: 'translateY(.6rem)' }, { opacity: 1, transform: 'none' }], { ms: 400, delay: 2900 });
+    void wait(4800 * motion.factor * motion.testScale).then(finish);
+  });
+}
+
+/** On a win at her table: petals, and the cove is hers. */
+export async function marisolDefeatMoment(t: Table): Promise<void> {
+  fx('marisol.victory');
+  const seat = t.match.lineup.indexOf('marisol') + 1;
+  const c = center(rectOf(t.portraits[seat]));
+  burst(c.x, c.y, 16, ['petal', 'sparkle'], 100);
+  const banner = h('div.banner.tide-banner', { 'data-testid': 'cove-banner', style: `top:${rectOf(t.clothEl).top - rectOf(t.fxEl).top + t.rem * 3}px` }, 'The cove is yours!');
+  t.fxEl.append(banner);
+  await animate(banner, [
+    { transform: 'translateX(-50%) scale(.6)', opacity: 0 },
+    { transform: 'translateX(-50%) scale(1.08)', opacity: 1, offset: 0.65 },
+    { transform: 'translateX(-50%) scale(1)', opacity: 1 },
+  ], { ms: 420 });
+  await pause(1400);
 }

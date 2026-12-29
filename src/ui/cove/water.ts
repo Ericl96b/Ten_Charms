@@ -1,5 +1,5 @@
 // Mermaid Cove's moving water, drawn on a canvas laid over the painted map (public/art/cove/map.webp): the two falls,
-// their foam, the ripples from under the bridges, and small waves drifting down the cove. Map 3's screen will use it.
+// their foam, the ripples from under the bridges, and small waves drifting down the cove.
 // Everything is in the painting's own pixels. The right side mirrors the left.
 type Point = [number, number];
 const W = 853;

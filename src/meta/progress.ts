@@ -1,5 +1,5 @@
 // Campaign progress, unlocks, Charms and stats. Pure logic over the save data.
-import { BOTS, GLADE_STOPS, STOPS, TOWER_CHARMS, UNLOCKABLES, type CharmId, type GladeStop, type GladeStopId, type Requirement, type Unlockable } from '../content.ts';
+import { BOTS, COVE_STOPS, GLADE_STOPS, STOPS, TOWER_CHARMS, UNLOCKABLES, type CharmId, type CoveStop, type CoveStopId, type GladeStop, type GladeStopId, type Requirement, type Unlockable } from '../content.ts';
 import { isMoonlitFamily, matchPhases } from '../engine/phases.ts';
 import type { GameEvent, GameState } from '../engine/types.ts';
 import type { BotId } from '../bots/profiles.ts';
@@ -15,6 +15,8 @@ export function meets(save: SaveData, req: Requirement): boolean {
   if (req.kind === 'stars') return totalStars(save) >= req.stars;
   if (req.kind === 'glade') return gladeWon(save, req.stop);
   if (req.kind === 'gladeStars') return gladeStars(save) >= req.stars;
+  if (req.kind === 'cove') return coveWon(save, req.stop);
+  if (req.kind === 'coveStars') return coveStars(save) >= req.stars;
   return save.campaign.won[req.stop - 1];
 }
 
@@ -67,7 +69,7 @@ export function gladePlayStop(save: SaveData): GladeStopId | null {
   return best;
 }
 
-export function gladeStarsFor(stop: GladeStop, rounds: number): number {
+export function gladeStarsFor(stop: Pick<GladeStop, 'stars'>, rounds: number): number {
   if (rounds <= stop.stars.three) return 3;
   if (rounds <= stop.stars.two) return 2;
   return 1;
@@ -76,6 +78,40 @@ export function gladeStarsFor(stop: GladeStop, rounds: number): number {
 /** The fog is up in Glade campaign matches until the boss has been beaten once. */
 export function gladeFogged(save: SaveData): boolean {
   return !save.glade.fogLifted;
+}
+
+/* ---------- Mermaid Cove ---------- */
+
+/** Map 3 opens with the Crossroads, once Lunaria has been beaten. */
+export function coveOpen(save: SaveData): boolean {
+  return crossroadsOpen(save);
+}
+
+export function coveWon(save: SaveData, id: CoveStopId): boolean {
+  return save.cove.winOrder.includes(id);
+}
+
+export function coveStars(save: SaveData): number {
+  return COVE_STOPS.reduce((n, s) => n + (save.cove.stars[s.id] ?? 0), 0);
+}
+
+/** When a stop opened, as in the Glade: -1 with the map, a place in the order of wins, or null while locked. */
+export function coveOpenedAt(save: SaveData, stop: CoveStop): number | null {
+  if (!coveOpen(save)) return null;
+  if (stop.opensAfter.length === 0) return -1;
+  const at = stop.opensAfter.map((id) => save.cove.winOrder.indexOf(id)).filter((i) => i >= 0);
+  return at.length > 0 ? Math.min(...at) : null;
+}
+
+/** The open stop that gets the Play button: the one opened most recently, the left shore first on a tie. */
+export function covePlayStop(save: SaveData): CoveStopId | null {
+  let best: CoveStopId | null = null;
+  let bestAt = -Infinity;
+  for (const s of COVE_STOPS) {
+    const at = coveOpenedAt(save, s);
+    if (at !== null && !coveWon(save, s.id) && at > bestAt) { bestAt = at; best = s.id; }
+  }
+  return best;
 }
 
 export function isUnlocked(save: SaveData, id: string): boolean {
@@ -101,7 +137,8 @@ export function botsUnlocked(save: SaveData): BotId[] {
   const garden = STOPS.filter((_, i) => stopOpen(save, i)).map((s) => s.featured);
   // Each Glade bot joins Free Play when its stop opens; Lunaria only once she has been beaten.
   const glade = GLADE_STOPS.filter((s) => (s.id === 'g3' ? gladeWon(save, 'g3') : gladeUnlocked(save, s.id))).map((s) => s.featured);
-  return [...garden, ...glade];
+  const cove = COVE_STOPS.filter((s) => (s.id === 'c3' ? coveWon(save, 'c3') : coveOpenedAt(save, s) !== null)).map((s) => s.featured);
+  return [...garden, ...glade, ...cove];
 }
 
 export function starsFor(rounds: number): number {
@@ -148,6 +185,9 @@ export function applyEvents(save: SaveData, match: SavedMatch, events: readonly 
       case 'turnStart':
         if (e.seat === 0) t.laidThisTurn = false;
         break;
+      case 'draw':
+        if (e.seat === 0 && e.source === 'under') award(save, 'beachcomber', earned);
+        break;
       case 'layDown':
         if (e.seat === 0) {
           t.laidThisTurn = true;
@@ -175,6 +215,7 @@ export function applyEvents(save: SaveData, match: SavedMatch, events: readonly 
         if (e.seat === 0) {
           stats.wentOut++;
           if (t.laidThisTurn) award(save, 'clean-sweep', earned);
+          if (match.game.tide?.high) award(save, 'high-and-dry', earned);
         }
         break;
       case 'roundEnd': {
@@ -187,6 +228,10 @@ export function applyEvents(save: SaveData, match: SavedMatch, events: readonly 
           t.failStreak = 0;
           if (r.points[0] === 0) award(save, 'perfect-teatime', earned);
           if (phase === 8 && t.attempts[8] === 1) award(save, 'rainbow', earned);
+          if (match.game.variant === 'cove') {
+            const list = matchPhases(match.game);
+            if (phase === list[list.length - 1]) award(save, 'tidal-mastery', earned);
+          }
           // The Moonlit Phases' last phase, or a Moonlit Trial's: the trials count the same way. A match begun on the
           // retired Moonlit list earns it on that list's last phase.
           if (isMoonlitFamily(match.game.variant)) {
@@ -294,6 +339,16 @@ export function finishMatch(save: SaveData, match: SavedMatch, forfeit = false):
           awardOnce(save, 'dawnbringer', newCharms);
         }
       }
+    }
+    if (match.mode.kind === 'cove') {
+      const c = save.cove;
+      const id = match.mode.stop;
+      stars = gladeStarsFor(COVE_STOPS.find((x) => x.id === id)!, rounds);
+      if (!c.winOrder.includes(id)) c.winOrder.push(id);
+      c.stars[id] = Math.max(c.stars[id] ?? 0, stars);
+      c.bestRounds[id] = Math.min(c.bestRounds[id] ?? Infinity, rounds);
+      if ((['l1', 'l2', 'r1', 'r2'] as const).every((x) => coveWon(save, x))) awardOnce(save, 'both-shores', newCharms);
+      if (id === 'c3') awardOnce(save, 'tidecaller', newCharms);
     }
   } else {
     stats.streak = 0;

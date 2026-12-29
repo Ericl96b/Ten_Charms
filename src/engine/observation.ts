@@ -1,5 +1,5 @@
 // The only view of a game a bot ever receives: its own hand plus public information.
-import type { Card, GameState, HistoryEntry, LaidGroup, Stage, Variant } from './types.ts';
+import type { Card, GameState, HistoryEntry, LaidGroup, Stage, Tide, Variant } from './types.ts';
 
 export type PublicPlayer = {
   seat: number;
@@ -37,6 +37,10 @@ export type Observation = {
   fog?: true;
   /** Present only under the Thorned Crown: the seat whose groups only it may add to. */
   crownSeat?: number;
+  /** Present only with the Tide rule: how it stands, and how many turns are left with this one. */
+  tide?: Tide;
+  /** The second discard, which everyone can see, while the tide is low. */
+  discardUnder?: Card | null;
   /** This match's own phase list, when it has one (a Tower floor). Public: everyone plays it. */
   phases?: number[];
 };
@@ -79,6 +83,8 @@ export function observe(state: GameState, seat: number): Observation {
     dealt: copy(state.players[seat].dealt ?? state.players[seat].hand),
     ...(fog ? { fog: true as const } : {}),
     ...(crown !== undefined ? { crownSeat: crown } : {}),
+    ...(state.tide ? { tide: copy(state.tide) } : {}),
+    ...(state.tide && !state.tide.high ? { discardUnder: copy(state.discardPile[state.discardPile.length - 2] ?? null) } : {}),
     ...(state.phases ? { phases: state.phases.slice() } : {}),
   };
 }

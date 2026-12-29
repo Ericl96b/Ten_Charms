@@ -59,6 +59,14 @@ const MOON_WALTZ_PLAN = [
   ...repeat(['Bm', 'G', 'D', 'A'], 2), ...repeat(['G', 'Em', 'A', 'D'], 2),
 ];
 
+/** Mermaid Cove: long, rolling phrases, like a slow swell. */
+const COVE_PLAN = [
+  ...repeat(['G', 'D', 'Em', 'C'], 4), ...repeat(['C', 'G', 'Am', 'D'], 2), ...repeat(['Em', 'Bm', 'C', 'G'], 2), ...repeat(['Am', 'C', 'D', 'G'], 2),
+];
+const TIDESONG_PLAN = [
+  ...repeat(['A', 'F#m', 'D', 'E'], 4), ...repeat(['D', 'A', 'Bm', 'E'], 2), ...repeat(['F#m', 'D', 'A', 'E'], 2), ...repeat(['D', 'E', 'A', 'A'], 2),
+];
+
 /** The Tower's theme: bright music box and harp, 52 bars, a little over two minutes before it loops. */
 const TOWER_PLAN = [
   ...repeat(['C', 'G', 'Am', 'F'], 4), ...repeat(['F', 'C', 'Dm', 'G'], 2), ...repeat(['Am', 'F', 'C', 'G'], 2),
@@ -78,6 +86,11 @@ export const MUSIC = {
   moonwaltz: track(96, 3, MOON_WALTZ_PLAN, MAJOR, 'box', 'harp', 0.75),
   /** Shimmering and minor-leaning, never dark. It shares the boss chords and bars, so the tension layer fits it. */
   lunaria: track(92, 4, BOSS_PLAN, MINOR, 'box', 'harp', 0.7),
+  /** Mermaid Cove's map, and Tidesong, its music reward. */
+  cove: track(76, 4, COVE_PLAN, MAJOR, 'harp', 'harp', 0.78),
+  tidesong: track(92, 3, TIDESONG_PLAN, MAJOR, 'harp', 'box', 0.75),
+  /** Queen Marisol: the boss chords and bars again, on harps, so the tension layer fits. */
+  marisol: track(92, 4, BOSS_PLAN, MINOR, 'harp', 'harp', 0.74),
   /** The Tower and the Crossroads (TOWER_SPEC.md §9.9). Its layers are added by tier. */
   tower: track(96, 4, TOWER_PLAN, MAJOR, 'box', 'harp', 0.8),
   /** The Tower theme's added layers, on its bar grid: a harp line, a second music box, and a soft pulse. */

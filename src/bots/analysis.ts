@@ -36,7 +36,8 @@ export function discardsInPile(obs: Observation): Card[] {
   const pile: Card[] = [];
   for (const h of obs.history) {
     if (h.kind === 'discard') pile.push(h.card);
-    else if (h.kind === 'pickup') pile.pop();
+    // Nearly always the top card; at low tide it can be the one beneath.
+    else if (h.kind === 'pickup') { const at = pile.findIndex((c) => c.id === h.card.id); if (at >= 0) pile.splice(at, 1); }
     else if (h.kind === 'reshuffle') pile.splice(0, Math.max(0, pile.length - 1));
   }
   return pile;

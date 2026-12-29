@@ -8,14 +8,17 @@ import { evaluate, plus, simpleUnseen, tally, trackedUnseen, usedCards, without,
 export type BotId =
   | 'pip' | 'marigold' | 'briar' | 'hoot' | 'nightshade'
   | 'lumi' | 'mallow' | 'velvet' | 'fennel' | 'sable' | 'mossback' | 'lunaria'
-  | 'puff' | 'haze';
+  | 'puff' | 'haze'
+  | 'shelby' | 'otto' | 'coral' | 'finn' | 'inka' | 'barnaby' | 'marisol';
 /** The Rose Garden roster. */
 export const BOT_IDS: readonly BotId[] = ['pip', 'marigold', 'briar', 'hoot', 'nightshade'];
 /** The Moonlit Glade roster, not counting Lunaria's wisps. */
 export const GLADE_BOT_IDS: readonly BotId[] = ['lumi', 'mallow', 'velvet', 'fennel', 'sable', 'mossback', 'lunaria'];
 /** Lunaria's minions. They only ever play at her table. */
 export const WISP_IDS: readonly BotId[] = ['puff', 'haze'];
-export const ALL_BOT_IDS: readonly BotId[] = [...BOT_IDS, ...GLADE_BOT_IDS, ...WISP_IDS];
+/** The Mermaid Cove roster. */
+export const COVE_BOT_IDS: readonly BotId[] = ['shelby', 'otto', 'coral', 'finn', 'inka', 'barnaby', 'marisol'];
+export const ALL_BOT_IDS: readonly BotId[] = [...BOT_IDS, ...GLADE_BOT_IDS, ...WISP_IDS, ...COVE_BOT_IDS];
 
 type Ctx = {
   obs: Observation;
@@ -744,14 +747,105 @@ function wisp(obs: Observation, rand: () => number, feeds: boolean): Action {
 const puff = (obs: Observation, rand: () => number) => wisp(obs, rand, true);
 const haze = (obs: Observation, rand: () => number) => wisp(obs, rand, false);
 
+/* ---------- Mermaid Cove ---------- */
+
+/** Shelby: shell swapper. Loves the discards: anything that helps at all is worth a swap. */
+function shelby(obs: Observation, rand: () => number): Action {
+  const ctx = makeCtx(obs, rand, false);
+  if (obs.stage === 'draw') return drawBaseline(ctx, (top) => top.kind === 'wild' || (!ctx.me.laidDown && discardGain(ctx, top).outs >= 0));
+  const move = layOrHit(ctx);
+  if (move) return move;
+  return discardAction(ctx, baselineDiscard(ctx, plainCards(obs.hand)), () => anyOf(ctx, eligible(ctx)));
+}
+
+/** How strongly a Cove bot holds on to the cards it likes. */
+const COVE_KEEP = 6;
+
+/** Otto: floater. Holds on to cards with a neighbor in hand, and only plays a Skip once someone is down. */
+function otto(obs: Observation, rand: () => number): Action {
+  const ctx = makeCtx(obs, rand, false);
+  if (obs.stage === 'draw') return drawBaseline(ctx, (top) => top.kind === 'wild');
+  const move = layOrHit(ctx);
+  if (move) return move;
+  const skip = obs.hand.find((c) => c.kind === 'skip');
+  const down = closestToOut(ctx, eligible(ctx));
+  if (skip && down) return discardAction(ctx, skip, () => down);
+  const neighbors = (c: Card) => (c.kind === 'num' && ((ctx.t.num[c.num - 1] ?? 0) > 0 || (ctx.t.num[c.num + 1] ?? 0) > 0) ? -COVE_KEEP : 0);
+  return discardAction(ctx, baselineDiscard(ctx, plainCards(obs.hand), neighbors), () => phaseLeader(ctx, eligible(ctx)));
+}
+
+/** Coral: dancer. Keeps the color she was dealt most of, and skips whoever leads. */
+function coral(obs: Observation, rand: () => number): Action {
+  const ctx = makeCtx(obs, rand, false);
+  const fav = favoriteSuit(obs);
+  const isFav = (c: Card) => c.kind === 'num' && c.suit === fav;
+  if (obs.stage === 'draw') return drawBaseline(ctx, (top) => top.kind === 'wild' || (!ctx.me.laidDown && isFav(top) && discardGain(ctx, top).outs > 0));
+  const move = layOrHit(ctx);
+  if (move) return move;
+  const target = () => phaseLeader(ctx, eligible(ctx));
+  const skip = obs.hand.find((c) => c.kind === 'skip');
+  if (skip) return discardAction(ctx, skip, target);
+  return discardAction(ctx, baselineDiscard(ctx, plainCards(obs.hand), (c) => (isFav(c) ? -COVE_KEEP : 0)), target);
+}
+
+/** Finn: worrier. Throws high cards early, and skips whoever looks closest to going out. */
+function finn(obs: Observation, rand: () => number): Action {
+  const ctx = makeCtx(obs, rand, false);
+  if (obs.stage === 'draw') return drawBaseline(ctx, (top) => top.kind === 'wild');
+  const move = layOrHit(ctx);
+  if (move) return move;
+  const target = () => closestToOut(ctx, eligible(ctx)) ?? phaseLeader(ctx, eligible(ctx));
+  const skip = obs.hand.find((c) => c.kind === 'skip');
+  if (skip) return discardAction(ctx, skip, target);
+  const used = ctx.me.laidDown ? new Set<number>() : usedCards(obs.hand, ctx.now.picks);
+  const high = obs.hand.filter((c) => c.kind === 'num' && c.num >= 9 && !used.has(c.id));
+  return discardAction(ctx, baselineDiscard(ctx, high.length > 0 ? high : plainCards(obs.hand)), target);
+}
+
+/** Inka: juggler. Remembers every discard and who took what. */
+const inka = (obs: Observation, rand: () => number) => tracker(makeCtx(obs, rand, true), HOOT);
+/** Captain Barnaby: bridge keeper. Patient, and strong at the finish. */
+const barnaby = (obs: Observation, rand: () => number) => tracker(makeCtx(obs, rand, true), MOSSBACK);
+/** Queen Marisol: the full Nightshade profile. The Current is a rule of her table, not of her play. */
+const marisol = (obs: Observation, rand: () => number) => tracker(makeCtx(obs, rand, true, true), NIGHTSHADE);
+
+/** The Current's card: the one that hurts the hand least to lose. */
+function passCard(obs: Observation, rand: () => number): Action {
+  const ctx = makeCtx(obs, rand, false);
+  const kept = (c: Card) => c.kind === 'wild' || (ctx.me.laidDown && canHitTable(c, ctx.hittable));
+  const spare = obs.hand.filter((c) => !kept(c) && c.kind !== 'skip');
+  return { type: 'pass', seat: obs.seat, cardId: baselineDiscard(ctx, spare.length > 0 ? spare : obs.hand).id };
+}
+
+/**
+ * Drawing with the Tide. At high tide only the draw pile is in reach. At low tide each bot judges the second discard
+ * exactly as it would the top one, and if it would take either, takes the more helpful.
+ */
+function tideDraw(id: BotId, obs: Observation, rand: () => number): Action {
+  if (obs.tide!.high) return fromPile(obs);
+  const top = PROFILES[id](obs, rand);
+  const under = obs.discardUnder;
+  if (!under || under.kind === 'skip' || obs.drawCount === 0) return top;
+  const second = PROFILES[id]({ ...obs, discardTop: under }, rand);
+  if (second.type !== 'draw' || second.source !== 'discard') return top;
+  const takeUnder: Action = { type: 'draw', source: 'under' };
+  if (top.type !== 'draw' || top.source !== 'discard') return takeUnder;
+  const ctx = makeCtx(obs, rand, false);
+  const worth = (c: Card) => { const g = discardGain(ctx, c); return (c.kind === 'wild' ? 500 : 0) + g.missing * 1000 + g.outs; };
+  return worth(under) > worth(obs.discardTop!) ? takeUnder : top;
+}
+
 /* ---------- Entry point ---------- */
 
 const PROFILES: Record<BotId, (obs: Observation, rand: () => number) => Action> = {
   pip, marigold, briar, hoot, nightshade, lumi, mallow, velvet, fennel, sable, mossback, lunaria, puff, haze,
+  shelby, otto, coral, finn, inka, barnaby, marisol,
 };
 
 /** A bot's next move. `rand` is the bot's own dice, unconnected to the game's shuffles. */
 export function decide(id: BotId, obs: Observation, rand: () => number): Action {
   if (obs.stage === 'choose') return choosePhase(obs);
+  if (obs.stage === 'pass') return passCard(obs, rand);
+  if (obs.stage === 'draw' && obs.tide) return tideDraw(id, obs, rand);
   return PROFILES[id](obs, rand);
 }

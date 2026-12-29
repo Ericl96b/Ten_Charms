@@ -1,15 +1,14 @@
-// The Crossroads (TOWER_SPEC.md §2.5): a pink storybook fork, with Map 3's gate tied shut to the north and the Tower on
+// The Crossroads (TOWER_SPEC.md §2.5): a pink storybook fork, with Mermaid Cove's gate to the north and the Tower on
 // its hill to the east.
-import { app } from '../app.ts';
+import { app, persist, show } from '../app.ts';
 import { icon } from '../art.ts';
 import { sfx } from '../audio/audio.ts';
 import { h } from '../dom.ts';
 import { SOFT, animate, fx, motion } from '../fx/motion.ts';
-import { noteToast } from '../overlays.ts';
 import { ambientLoop } from '../tower/ambient.ts';
 import { SIGN_WORDS, loadKit } from '../tower/art.ts';
 import { appear, pictureEl } from '../tower/paint.ts';
-import { bottomNav, mapTop } from './journey.ts';
+import { bottomNav, journey, mapMusic, mapTop } from './journey.ts';
 import { openTowerHome, prepareTowerHome } from './tower.ts';
 
 /** The scene's own size, and where its landmarks are, in its units (measured from the approved art). */
@@ -35,8 +34,8 @@ export function crossroadsScreen(opts: { pulseEnter?: boolean } = {}): HTMLEleme
   const clouds = h('div.xr-clouds');
   const land = h('div.xr-art', { 'aria-hidden': 'true' });
   const spots = {
-    gate: h('button.xr-spot', { 'data-testid': 'xr-gate', 'aria-label': 'Map 3, coming soon', onclick: () => map3() }),
-    sign: h('button.xr-spot', { 'data-testid': 'xr-sign', 'aria-label': 'Map 3 sign', onclick: () => map3() }),
+    gate: h('button.xr-spot', { 'data-testid': 'xr-gate', 'aria-label': 'The gate to Mermaid Cove', onclick: () => map3() }),
+    sign: h('button.xr-spot', { 'data-testid': 'xr-sign', 'aria-label': 'Mermaid Cove sign', onclick: () => map3() }),
     signpost: h('div.xr-mark', { 'data-testid': 'xr-signpost' }),
     tower: h('button.xr-spot', { 'data-testid': 'xr-tower', 'aria-label': 'The Tower', onclick: () => enter() }),
   };
@@ -56,8 +55,10 @@ export function crossroadsScreen(opts: { pulseEnter?: boolean } = {}): HTMLEleme
 
   function map3(): void {
     fx('crossroads.map3');
-    sfx('invalid');
-    noteToast('Map 3 is still being built. Check back soon!');
+    sfx('pageTurn');
+    save.glade.lastMap = 'cove';
+    persist();
+    show(journey(), mapMusic());
   }
   function enter(): void {
     fx('crossroads.enter');

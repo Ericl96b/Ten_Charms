@@ -1,12 +1,12 @@
 // Collection: card backs, tablecloths, music and Charms.
-import { CHARMS, GLADE_CHARMS, UNLOCKABLES, requirementText, type Unlockable, type UnlockType } from '../../content.ts';
-import { gladeOpen, isUnlocked } from '../../meta/progress.ts';
+import { CHARMS, COVE_CHARMS, GLADE_CHARMS, UNLOCKABLES, requirementText, type Unlockable, type UnlockType } from '../../content.ts';
+import { coveOpen, gladeOpen, isUnlocked } from '../../meta/progress.ts';
 import { app, persist } from '../app.ts';
 import { backEl, icon } from '../art.ts';
 import { playMusic } from '../audio/audio.ts';
 import { clear, h } from '../dom.ts';
 import { openSheet } from '../overlays.ts';
-import { bottomNav } from './journey.ts';
+import { bottomNav, equippedMusic } from './journey.ts';
 
 /** The picture of an unlockable item. */
 export function itemPreview(u: Unlockable): HTMLElement {
@@ -25,6 +25,8 @@ const TABS: { id: UnlockType | 'charms'; label: string }[] = [
 
 /** Rewards from the Moonlit Glade. They get their own heading, once the Glade is open. */
 const fromGlade = (u: Unlockable) => u.req.kind === 'glade' || u.req.kind === 'gladeStars';
+/** And from Mermaid Cove. */
+const fromCove = (u: Unlockable) => u.req.kind === 'cove' || u.req.kind === 'coveStars';
 
 export function collectionScreen(): HTMLElement {
   let tab: UnlockType | 'charms' = 'back';
@@ -40,6 +42,7 @@ export function collectionScreen(): HTMLElement {
     }
     clear(body);
     const glade = gladeOpen(app.save);
+    const cove = coveOpen(app.save);
     if (tab === 'charms') {
       const charmGrid = (list: typeof CHARMS, testid: string) => {
         const grid = h('div.charm-grid', { 'data-testid': testid });
@@ -53,14 +56,17 @@ export function collectionScreen(): HTMLElement {
         }
         return grid;
       };
-      body.append(charmGrid(CHARMS.filter((c) => !GLADE_CHARMS.includes(c.id)), 'charm-grid'));
+      body.append(charmGrid(CHARMS.filter((c) => !GLADE_CHARMS.includes(c.id) && !COVE_CHARMS.includes(c.id)), 'charm-grid'));
       if (glade) body.append(h('h2.sec.glade-sec', null, 'Moonlit Glade'), charmGrid(CHARMS.filter((c) => GLADE_CHARMS.includes(c.id)), 'charm-grid-glade'));
+      if (cove) body.append(h('h2.sec.glade-sec', null, 'Mermaid Cove'), charmGrid(CHARMS.filter((c) => COVE_CHARMS.includes(c.id)), 'charm-grid-cove'));
       return;
     }
     const items = UNLOCKABLES.filter((x) => x.type === tab);
-    body.append(itemGrid(items.filter((u) => !fromGlade(u))));
+    body.append(itemGrid(items.filter((u) => !fromGlade(u) && !fromCove(u))));
     const gladeItems = items.filter(fromGlade);
     if (glade && gladeItems.length > 0) body.append(h('h2.sec.glade-sec', null, 'Moonlit Glade'), itemGrid(gladeItems));
+    const coveItems = items.filter(fromCove);
+    if (cove && coveItems.length > 0) body.append(h('h2.sec.glade-sec', null, 'Mermaid Cove'), itemGrid(coveItems));
   };
 
   const itemGrid = (list: Unlockable[]): HTMLElement => {
@@ -97,7 +103,7 @@ export function collectionScreen(): HTMLElement {
 function preview(u: Unlockable, redraw: () => void): void {
   const key = (u.type === 'back' ? 'back' : u.type === 'cloth' ? 'cloth' : 'music') as 'back' | 'cloth' | 'music';
   const equipped = app.save.equipped[key] === u.id;
-  if (u.type === 'music') playMusic(u.id === 'music-box' ? 'musicbox' : 'waltz');
+  if (u.type === 'music') playMusic(equippedMusic(u.id));
   const sheet = openSheet([
     h('div.preview-large', null, itemPreview(u)),
     h('button.btn.primary.begin', {

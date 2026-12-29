@@ -12,6 +12,16 @@ const TOWER_SNAPSHOT_KEY = 'ten-charms.save.pre-tower';
 
 export type GladeStopId = 'g1' | 'a1' | 'a2' | 'b1' | 'b2' | 'g2' | 'g3';
 
+export type CoveStopId = 'c1' | 'l1' | 'l2' | 'r1' | 'r2' | 'c2' | 'c3';
+
+/** Mermaid Cove progress. Access comes from beating Lunaria, so it needs no flag here. */
+export type CoveProgress = {
+  /** Stops won, earliest first. */
+  winOrder: CoveStopId[];
+  stars: Partial<Record<CoveStopId, number>>;
+  bestRounds: Partial<Record<CoveStopId, number>>;
+};
+
 /** Moonlit Glade progress. Map 2 access itself comes from campaign.won, so it needs no flag here. */
 export type GladeProgress = {
   /** Stops won, earliest first. The order decides which open stop gets the Play button. */
@@ -24,7 +34,7 @@ export type GladeProgress = {
   /** The fog-lift scene is owed and hasn't started yet. */
   liftScenePending: boolean;
   /** The Journey place she last viewed. Named for the maps, from before the Crossroads existed. */
-  lastMap: 'garden' | 'glade' | 'crossroads';
+  lastMap: 'garden' | 'glade' | 'crossroads' | 'cove';
 };
 
 /** The phases and opponents of one attempt at a floor: fixed when drawn, kept until the attempt ends. */
@@ -81,7 +91,7 @@ export type Stats = {
   perBot: Record<StatBotId, { wins: number; losses: number }>;
 };
 
-export type MatchMode = { kind: 'campaign'; stop: number } | { kind: 'glade'; stop: GladeStopId } | { kind: 'free' } | { kind: 'tower'; floor: number };
+export type MatchMode = { kind: 'campaign'; stop: number } | { kind: 'glade'; stop: GladeStopId } | { kind: 'cove'; stop: CoveStopId } | { kind: 'free' } | { kind: 'tower'; floor: number };
 
 /** What the Charms need to remember across a match. */
 export type MatchTracker = {
@@ -114,6 +124,7 @@ export type SaveData = {
   settings: Settings;
   campaign: { won: boolean[]; stars: number[]; bestRounds: (number | null)[] };
   glade: GladeProgress;
+  cove: CoveProgress;
   equipped: { back: string; cloth: string; music: string };
   charms: string[];
   stats: Stats;
@@ -132,6 +143,10 @@ function defaultGlade(): GladeProgress {
   return { winOrder: [], stars: {}, bestRounds: {}, fogLifted: false, revealSeen: false, liftScenePending: false, lastMap: 'garden' };
 }
 
+function defaultCove(): CoveProgress {
+  return { winOrder: [], stars: {}, bestRounds: {} };
+}
+
 export function defaultSave(): SaveData {
   const prefersReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   return {
@@ -139,6 +154,7 @@ export function defaultSave(): SaveData {
     settings: { music: 0.5, sfx: 0.8, botSpeed: 'normal', animSpeed: 'normal', reducedMotion: prefersReduced, hints: true, confirmDiscard: false },
     campaign: { won: [false, false, false, false, false], stars: [0, 0, 0, 0, 0], bestRounds: [null, null, null, null, null] },
     glade: defaultGlade(),
+    cove: defaultCove(),
     equipped: { back: 'rose-lattice', cloth: 'blush-gingham', music: 'garden-waltz' },
     charms: [],
     stats: {
@@ -148,6 +164,8 @@ export function defaultSave(): SaveData {
         hoot: { wins: 0, losses: 0 }, nightshade: { wins: 0, losses: 0 },
         lumi: { wins: 0, losses: 0 }, mallow: { wins: 0, losses: 0 }, velvet: { wins: 0, losses: 0 }, fennel: { wins: 0, losses: 0 },
         sable: { wins: 0, losses: 0 }, mossback: { wins: 0, losses: 0 }, lunaria: { wins: 0, losses: 0 },
+        shelby: { wins: 0, losses: 0 }, otto: { wins: 0, losses: 0 }, coral: { wins: 0, losses: 0 }, finn: { wins: 0, losses: 0 },
+        inka: { wins: 0, losses: 0 }, barnaby: { wins: 0, losses: 0 }, marisol: { wins: 0, losses: 0 },
       },
     },
     tutorial: { done: false, seen: [] },
@@ -183,6 +201,9 @@ export function migrate(raw: unknown): SaveData {
   merged.campaign = { ...base.campaign, ...(data.campaign as object) };
   merged.glade = { ...base.glade, ...(data.glade as object) };
   if (!Array.isArray(merged.glade.winOrder)) throw new Error('Bad save');
+  // Mermaid Cove only adds to a save, so one from before it needs no upgrade step: it starts with nothing won.
+  merged.cove = { ...base.cove, ...(data.cove as object) };
+  if (!Array.isArray(merged.cove.winOrder)) throw new Error('Bad save');
   merged.equipped = { ...base.equipped, ...(data.equipped as object) };
   merged.tutorial = { ...base.tutorial, ...(data.tutorial as object) };
   merged.install = { ...base.install, ...(data.install as object) };

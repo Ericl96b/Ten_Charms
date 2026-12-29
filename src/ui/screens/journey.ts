@@ -1,18 +1,19 @@
 // The Journey map (home screen), the Match Intro sheet, and starting matches.
 import type { BotId } from '../../bots/profiles.ts';
-import { BOTS, GLADE_STOPS, LINES, STOPS, TYPE_LABEL, UNLOCKABLES, gladeStop, type GladeStopId } from '../../content.ts';
+import { BOTS, COVE_STOPS, GLADE_STOPS, LINES, STOPS, TYPE_LABEL, UNLOCKABLES, gladeStop, type GladeStopId } from '../../content.ts';
 import { createGame } from '../../engine/game.ts';
 import { PHASES } from '../../engine/phases.ts';
 import type { GameEvent, MatchRules, Variant } from '../../engine/types.ts';
-import { crossroadsOpen, currentStop, gladeFogged, gladeOpen, gladeStars, isUnlocked, newTracker, stopOpen, totalStars } from '../../meta/progress.ts';
+import { coveOpen, crossroadsOpen, currentStop, gladeFogged, gladeOpen, gladeStars, isUnlocked, newTracker, stopOpen, totalStars } from '../../meta/progress.ts';
 import type { MatchMode, SavedMatch } from '../../meta/save.ts';
 import { app, persist, show } from '../app.ts';
+import { coveMap } from './cove.ts';
 import { icon, portraitEl } from '../art.ts';
 import { sfx, type MusicId } from '../audio/audio.ts';
 import { h, wait } from '../dom.ts';
 import { SOFT, SPRING, animate, fx, motion, setFxLayer } from '../fx/motion.ts';
 import { closeAllSheets, openSheet, tooltip } from '../overlays.ts';
-import { bossIntro, lunariaIntro } from '../table/boss.ts';
+import { bossIntro, lunariaIntro, marisolIntro } from '../table/boss.ts';
 import { Table } from '../table/table.ts';
 import { collectionScreen } from './collection.ts';
 import { freePlayScreen } from './freeplay.ts';
@@ -72,6 +73,7 @@ export function journey(): HTMLElement {
   if (gladeOpen(save) && !save.glade.revealSeen) return gardenMap(true);
   if (crossroadsRevealDue()) return gladeMap(true);
   if (crossroadsOpen(save) && save.glade.lastMap === 'crossroads') return crossroadsScreen();
+  if (coveOpen(save) && save.glade.lastMap === 'cove') return coveMap();
   return gladeOpen(save) && save.glade.lastMap === 'glade' ? gladeMap() : gardenMap(false);
 }
 
@@ -79,15 +81,17 @@ export function journey(): HTMLElement {
 export function mapMusic(): MusicId {
   const save = app.save;
   if (crossroadsOpen(save) && save.glade.lastMap === 'crossroads' && save.tower.revealSeen) return towerMusic();
+  if (coveOpen(save) && save.glade.lastMap === 'cove' && save.tower.revealSeen) return 'cove';
   if (!gladeOpen(save) || save.glade.lastMap !== 'glade' || !save.glade.revealSeen) return 'map';
   return gladeFogged(save) ? 'gladeFog' : 'gladeLift';
 }
 
-export type Place = 'garden' | 'glade' | 'crossroads';
+export type Place = 'garden' | 'glade' | 'crossroads' | 'cove';
 
 /**
  * The three-part switcher and the gear. Each map's own option shows its stars, so there's no star counter beside it;
- * the Crossroads is an icon-only signpost at the right end.
+ * the Crossroads is an icon-only signpost at the right end. Mermaid Cove lies past the Crossroads, so from there the
+ * signpost leads back.
  */
 export function mapTop(which: Place): HTMLElement {
   const save = app.save;
@@ -453,6 +457,11 @@ export function isLunariaBoss(match: SavedMatch): boolean {
   return match.mode.kind === 'glade' && match.mode.stop === 'g3';
 }
 
+/** Queen Marisol's boss match, as opposed to a Free Play match she happens to be in. */
+export function isMarisolBoss(match: SavedMatch): boolean {
+  return match.mode.kind === 'cove' && match.mode.stop === 'c3';
+}
+
 /** A Tower Guardian floor's Guardian, or null for any other table. */
 export function towerGuardian(match: SavedMatch): 'nightshade' | 'lunaria' | null {
   if (match.mode.kind !== 'tower' || match.mode.floor % 10 !== 0) return null;
@@ -463,10 +472,15 @@ export function towerGuardian(match: SavedMatch): 'nightshade' | 'lunaria' | nul
 export function tableMusic(match: SavedMatch): MusicId {
   if (match.boss) return 'boss';
   if (isLunariaBoss(match)) return 'lunaria';
+  if (isMarisolBoss(match)) return 'marisol';
   const g = towerGuardian(match);
   if (g) return g === 'nightshade' ? 'boss' : 'lunaria';
-  const m = app.save.equipped.music;
-  return m === 'music-box' ? 'musicbox' : m === 'moonlight-waltz' ? 'moonwaltz' : 'waltz';
+  return equippedMusic(app.save.equipped.music);
+}
+
+/** The track behind a music item in the Collection. */
+export function equippedMusic(item: string): MusicId {
+  return item === 'music-box' ? 'musicbox' : item === 'moonlight-waltz' ? 'moonwaltz' : item === 'tidesong' ? 'tidesong' : 'waltz';
 }
 
 /** The bottom sheet opened by tapping a stop. */
@@ -506,10 +520,13 @@ export function startFromMode(mode: MatchMode, lineup: BotId[], variant: Variant
   closeAllSheets();
   const crown = lineup.indexOf('lunaria');
   // The fog covers Glade campaign matches until the boss falls. The crown goes wherever Lunaria plays. A Tower floor
-  // brings its own rules: the fog by tier, and the crown on the Guardian, whoever it is.
+  // brings its own rules: the fog by tier, and the crown on the Guardian, whoever it is. The Tide comes with the Tidal
+  // Phases, and the Current with Queen Marisol wherever the Tide is.
+  const tide = mode.kind === 'cove' ? COVE_STOPS.find((s) => s.id === mode.stop)!.tide : variant === 'cove' ? 'low' : undefined;
   const rules: MatchRules = floor ? { ...floor.rules } : {
     ...(mode.kind === 'glade' && gladeFogged(app.save) ? { fog: true } : {}),
     ...(crown >= 0 ? { crownSeat: crown + 1, crownName: BOTS.lunaria.name } : {}),
+    ...(tide ? { tide, ...(lineup.includes('marisol') ? { current: true as const } : {}) } : {}),
   };
   const { state, events } = createGame({ playerCount: lineup.length + 1, variant, seed: seed ?? floor?.seed, rules: Object.keys(rules).length > 0 ? rules : undefined, phases: floor?.phases });
   const boss = mode.kind === 'campaign' && mode.stop === 4;
@@ -535,12 +552,13 @@ export function startFromMode(mode: MatchMode, lineup: BotId[], variant: Variant
 async function openTable(match: SavedMatch, events: GameEvent[]): Promise<void> {
   const table = new Table(match, true);
   const guardian = towerGuardian(match);
-  const intro = match.boss || isLunariaBoss(match) || guardian !== null;
+  const intro = match.boss || isLunariaBoss(match) || isMarisolBoss(match) || guardian !== null;
   const root = table.mount();
   show(root, intro ? null : tableMusic(match));
   setFxLayer(table.fxEl);
   if (match.boss) await bossIntro(root);
   if (isLunariaBoss(match)) await lunariaIntro(table, gladeFogged(app.save) ? LINES.lunaria.intro! : LINES.lunaria.introLifted!, match.game.rules?.fog === true);
+  if (isMarisolBoss(match)) await marisolIntro(root);
   if (guardian && match.mode.kind === 'tower') {
     // The Guardian's existing intro, with "Guardian of Floor N" above the name line and the wisps left out.
     const card = { kicker: `Guardian of Floor ${match.mode.floor}`, fogged: match.game.rules?.fog === true, crownName: BOTS[guardian].name };

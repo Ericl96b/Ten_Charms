@@ -14,7 +14,7 @@ export type GroupReq = { type: GroupType; size: number; pair?: boolean };
  * `trialB` and `trialC` are the Moonlit Trials: Free Play only, played like `moonlit` on another list. Trial A's list
  * became the Moonlit Phases in Change Request 04; a saved Trial A match loads as `moonlit` (see migrate in save.ts).
  */
-export type Variant = 'standard' | 'sprint' | 'choose' | 'moonlit' | 'trialB' | 'trialC' | 'tower';
+export type Variant = 'standard' | 'sprint' | 'choose' | 'moonlit' | 'trialB' | 'trialC' | 'tower' | 'cove';
 
 /** A placed card: what it was, and the value its position fixes it to. */
 export type Placed = { card: Card; num?: number; suit?: Suit };
@@ -37,9 +37,14 @@ export type HistoryEntry =
   /** The player drew from the pile, leaving this discard on top. */
   | { kind: 'pass'; seat: number; card: Card | null }
   /** The discard pile, except its top card, went back into the draw pile. */
-  | { kind: 'reshuffle' };
+  | { kind: 'reshuffle' }
+  /** The tide turned. */
+  | { kind: 'tide'; high: boolean }
+  /** The Current: everyone passed one card to the left. Which cards moved is private to the two players. */
+  | { kind: 'current' };
 
-export type Stage = 'choose' | 'draw' | 'play' | 'roundOver' | 'matchOver';
+/** `pass` is the Current: everyone picks a card to pass to the left. */
+export type Stage = 'choose' | 'draw' | 'play' | 'pass' | 'roundOver' | 'matchOver';
 
 export type PlayerState = {
   hand: Card[];
@@ -80,10 +85,24 @@ export type MatchRules = {
   crownSeat?: number;
   /** The crown wearer's name, for the reason given when a hit is refused. */
   crownName?: string;
+  /**
+   * Mermaid Cove's Tide, and how it stands as each round begins. Low: the top two discards are in reach. High: the
+   * discard pile is under water. It turns after every two trips round the table.
+   */
+  tide?: 'low' | 'high';
+  /** The Current: each time the tide comes in, everyone passes one card to the player on their left. */
+  current?: true;
 };
+
+/** `left` counts the turns until the tide turns, with the one being played. A skipped turn counts too. */
+export type Tide = { high: boolean; left: number };
 
 export type GameState = {
   version: 1;
+  /** Only in a match with the Tide rule. */
+  tide?: Tide;
+  /** Each seat's card for the Current, while the stage is `pass`. */
+  passing?: (number | null)[];
   rules?: MatchRules;
   /**
    * This match's own list of phases, for a match whose list isn't its variant's: a Tower floor's three phases.
@@ -118,7 +137,9 @@ export type GroupPlan = { cardIds: number[]; runStart?: number };
 
 export type Action =
   | { type: 'choosePhase'; seat: number; phase: number }
-  | { type: 'draw'; source: 'pile' | 'discard' }
+  /** `under` is the second discard, in reach at low tide. */
+  | { type: 'draw'; source: 'pile' | 'discard' | 'under' }
+  | { type: 'pass'; seat: number; cardId: number }
   | { type: 'layDown'; groups: GroupPlan[] }
   | { type: 'hit'; cardId: number; groupId: number; end?: 'low' | 'high' }
   | { type: 'discard'; cardId: number; target?: number };
@@ -128,7 +149,11 @@ export type GameEvent =
   | { type: 'phaseChosen'; seat: number }
   | { type: 'turnStart'; seat: number }
   | { type: 'turnSkipped'; seat: number }
-  | { type: 'draw'; seat: number; source: 'pile' | 'discard'; card: Card }
+  | { type: 'draw'; seat: number; source: 'pile' | 'discard' | 'under'; card: Card }
+  | { type: 'tide'; high: boolean }
+  /** The Current is waiting for everyone's card. */
+  | { type: 'passStart' }
+  | { type: 'passed'; moves: { from: number; to: number; card: Card }[] }
   | { type: 'reshuffle'; count: number }
   | { type: 'noDraw'; seat: number }
   | { type: 'layDown'; seat: number; phase: number; groupIds: number[]; wilds: number }

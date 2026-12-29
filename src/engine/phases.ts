@@ -67,11 +67,23 @@ export const PHASES: Record<number, GroupReq[]> = {
   48: [set(4), color(4)],
   49: [colorRun(4), set(3)],
   50: [colorRun(5), pair()],
+  // Mermaid Cove's list: Runs and Color runs, like waves. Easiest first, by scripts/simulate-cove.ts.
+  51: [run(4), pair(), pair()],
+  52: [colorRun(3), run(3)],
+  53: [run(4), color(4)],
+  54: [run(5), pair()],
+  55: [colorRun(3), pair(), pair()],
+  56: [run(5), set(3)],
+  57: [colorRun(4), pair()],
+  58: [colorRun(3), run(5)],
+  59: [colorRun(4), run(4)],
+  60: [colorRun(6)],
 };
 
 const ALL_PHASES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const SPRINT_PHASES = [1, 3, 5, 7, 9];
 const MOONLIT_PHASES = [21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
+const COVE_PHASES = [51, 52, 53, 54, 55, 56, 57, 58, 59, 60];
 /** The Moonlit list before Change Request 04. Only a match already in progress at the update still plays it. */
 export const RETIRED_MOONLIT_PHASES = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 export const CLASSIC_PHASE_COUNT = ALL_PHASES.length;
@@ -99,6 +111,7 @@ export function phaseSequence(variant: Variant): number[] {
   // A Tower floor always carries its own list (GameState.phases), so this is only a placeholder that no match plays.
   if (variant === 'tower') return [];
   if (variant === 'moonlit') return MOONLIT_PHASES;
+  if (variant === 'cove') return COVE_PHASES;
   const trial = TRIAL_PHASES[variant];
   if (trial) return trial;
   return variant === 'sprint' ? SPRINT_PHASES : ALL_PHASES;

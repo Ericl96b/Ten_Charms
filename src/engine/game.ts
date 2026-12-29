@@ -7,6 +7,8 @@ import type { Action, Card, GameEvent, GameState, LaidGroup, MatchRules, PlayerS
 export type NewGameOptions = { playerCount: number; variant?: Variant; seed?: string; rules?: MatchRules; phases?: number[] };
 
 const HAND_SIZE = 10;
+/** The tide turns after this many trips round the table. */
+export const TIDE_TRIPS = 2;
 /** After this many reshuffles in a row with no lay-down or hit, no one can go out, so the round ends. */
 const STALEMATE_RESHUFFLES = 3;
 
@@ -67,6 +69,9 @@ function startRound(state: GameState, events: GameEvent[]): void {
   state.groups = [];
   state.history = [];
   state.layCount = 0;
+  delete state.passing;
+  // One more than a full tide, since the first turn's tick takes it off.
+  if (state.rules?.tide) state.tide = { high: state.rules.tide === 'high', left: state.playerCount * TIDE_TRIPS + 1 };
   // Read the match's list once, before anyone's phase moves on: a match begun on the retired Moonlit list keeps it.
   const list = { variant: state.variant, phases: state.phases, players: state.players.map((p) => ({ phase: p.phase, completed: p.completed.slice() })) };
   const deck = shuffle(createDeck(), createRng(state.roundSeed, 0));
@@ -95,13 +100,54 @@ function startRound(state: GameState, events: GameEvent[]): void {
   }
 }
 
+/** Counts one turn off the tide, and turns it when its time is up. True if the Current now waits for everyone's card. */
+function tickTide(state: GameState, events: GameEvent[]): boolean {
+  const { tide } = state;
+  if (!tide) return false;
+  tide.left -= 1;
+  if (tide.left > 0) return false;
+  tide.high = !tide.high;
+  tide.left = state.playerCount * TIDE_TRIPS;
+  state.history.push({ kind: 'tide', high: tide.high });
+  events.push({ type: 'tide', high: tide.high });
+  if (!tide.high || !state.rules?.current) return false;
+  state.stage = 'pass';
+  state.passing = state.players.map(() => null);
+  events.push({ type: 'passStart' });
+  return true;
+}
+
+/** Uses up the current player's pending skip, if there is one, and moves on to the next player. */
+function takeSkip(state: GameState, events: GameEvent[]): boolean {
+  if (!state.players[state.current].pendingSkip) return false;
+  state.players[state.current].pendingSkip = false;
+  events.push({ type: 'turnSkipped', seat: state.current });
+  state.current = (state.current + 1) % state.playerCount;
+  return true;
+}
+
 /** Starts the current player's turn, using up any pending skips along the way. */
 function beginTurn(state: GameState, events: GameEvent[]): void {
-  while (state.players[state.current].pendingSkip) {
-    state.players[state.current].pendingSkip = false;
-    events.push({ type: 'turnSkipped', seat: state.current });
-    state.current = (state.current + 1) % state.playerCount;
-  }
+  do {
+    if (tickTide(state, events)) return;
+  } while (takeSkip(state, events));
+  openTurn(state, events);
+}
+
+/** Every card is chosen: they all move at once, and the turn that was about to start goes ahead. */
+function finishPass(state: GameState, events: GameEvent[]): void {
+  const n = state.playerCount;
+  const moves = state.passing!.map((id, from) => ({ from, to: (from + 1) % n, card: state.players[from].hand.find((c) => c.id === id)! }));
+  for (const m of moves) state.players[m.from].hand = state.players[m.from].hand.filter((c) => c.id !== m.card.id);
+  for (const m of moves) state.players[m.to].hand.push(m.card);
+  delete state.passing;
+  state.history.push({ kind: 'current' });
+  events.push({ type: 'passed', moves });
+  if (takeSkip(state, events)) beginTurn(state, events);
+  else openTurn(state, events);
+}
+
+function openTurn(state: GameState, events: GameEvent[]): void {
   state.stage = 'draw';
   const mover = state.players[state.current];
   mover.turns = (mover.turns ?? 0) + 1;
@@ -132,6 +178,18 @@ function reshuffle(state: GameState, events: GameEvent[]): void {
   state.discardPile = [top];
   state.history.push({ kind: 'reshuffle' });
   events.push({ type: 'reshuffle', count: state.drawPile.length });
+}
+
+/** The discards the current player could take now. With the Tide, two at low tide; at high tide, none while there is a draw pile. */
+export function openDiscards(state: GameState): { source: 'discard' | 'under'; card: Card }[] {
+  const pile = state.discardPile;
+  const at = (back: number, source: 'discard' | 'under') => {
+    const card = pile[pile.length - back];
+    return card && card.kind !== 'skip' ? [{ source, card }] : [];
+  };
+  if (!state.tide) return at(1, 'discard');
+  if (state.tide.high) return state.drawPile.length > 0 ? [] : at(1, 'discard');
+  return [...at(1, 'discard'), ...at(2, 'under')];
 }
 
 export function eligibleSkipTargets(state: GameState, seat: number): number[] {
@@ -166,18 +224,22 @@ export function step(state: GameState, action: Action): StepResult {
 
     case 'draw': {
       if (state.stage !== 'draw') return fail(state.stage === 'play' ? 'You already drew this turn.' : 'It isn\'t time to draw.');
-      if (action.source === 'discard') {
-        const top = state.discardPile[state.discardPile.length - 1];
-        if (!top) return fail('The discard pile is empty.');
+      if (action.source !== 'pile') {
+        if (state.tide?.high && state.drawPile.length > 0) return fail('High tide! The discards are under water.');
+        const under = action.source === 'under';
+        if (under && !state.tide) return fail('Only the top discard can be taken.');
+        const at = state.discardPile.length - (under ? 2 : 1);
+        const top = state.discardPile[at];
+        if (!top) return fail(under ? "There's no second discard." : 'The discard pile is empty.');
         if (top.kind === 'skip') return fail("Skips can't be picked up.");
-        state.discardPile.pop();
+        state.discardPile.splice(at, 1);
         player.hand.push(top);
         state.history.push({ kind: 'pickup', seat, card: top });
         for (let i = state.history.length - 1; i >= 0; i--) {
           const h = state.history[i];
           if (h.kind === 'discard' && h.card.id === top.id && h.pickedUpBy === undefined) { h.pickedUpBy = seat; break; }
         }
-        events.push({ type: 'draw', seat, source: 'discard', card: top });
+        events.push({ type: 'draw', seat, source: action.source, card: top });
       } else {
         if (state.drawPile.length === 0) return fail('The draw pile is empty.');
         const passed = state.discardPile[state.discardPile.length - 1] ?? null;
@@ -187,6 +249,17 @@ export function step(state: GameState, action: Action): StepResult {
         events.push({ type: 'draw', seat, source: 'pile', card });
       }
       state.stage = 'play';
+      return { ok: true, events };
+    }
+
+    case 'pass': {
+      if (state.stage !== 'pass' || !state.passing) return fail("The Current isn't running.");
+      const giver = state.players[action.seat];
+      if (!giver) return fail('No such player.');
+      if (state.passing[action.seat] !== null) return fail('That player has already chosen.');
+      if (!giver.hand.some((c) => c.id === action.cardId)) return fail("That card isn't in your hand.");
+      state.passing[action.seat] = action.cardId;
+      if (state.passing.every((id) => id !== null)) finishPass(state, events);
       return { ok: true, events };
     }
 

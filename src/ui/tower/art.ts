@@ -241,11 +241,11 @@ export function wholeTower(kit: TowerKit): { piece: string; viewBox: string } {
 
 /** The words on the Crossroads' blank sign boards, in the scene's units, with the little arrow to the north. */
 export const SIGN_WORDS = '<g font-family="var(--display)" font-weight="800" fill="#5B2340" text-anchor="middle">'
-  + '<g transform="translate(130 251.85) rotate(-4)"><text x="0" y="-19" font-size="13">Map 3</text>'
-  + '<text x="0" y="-7" font-family="var(--ui)" font-size="7.2" letter-spacing="1.4" fill="#5B2340">COMING SOON</text></g>'
+  + '<g transform="translate(130 251.85) rotate(-4)"><text x="0" y="-19" font-size="10.8">Mermaid Cove</text>'
+  + '<text x="0" y="-7" font-family="var(--ui)" font-size="7.2" letter-spacing="1.4" fill="#5B2340">MAP 3</text></g>'
   + '<g transform="translate(150 438)"><g transform="rotate(-6 0 -44)"><text x="-12" y="-40.5" font-size="9.4">The Tower</text></g>'
   + '<g transform="rotate(3 0 -24)"><path d="M-27 -20 v-9 M-30.5 -25.5 l3.5 -3.5 3.5 3.5" fill="none" stroke="#5B2340" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
-  + '<text x="-3" y="-20.6" font-size="9.4">Map 3</text></g></g></g>';
+  + '<text x="2" y="-20.8" font-size="8.6">The Cove</text></g></g></g>';
 
 /** The reference floors 35 to 41 exactly as drawn, for checking the art against them. */
 export function referenceStrip(kit: TowerKit): Strip {

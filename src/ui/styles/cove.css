@@ -1,0 +1,72 @@
+/* Mermaid Cove: the painted map, the Tide at the table, Queen Marisol's entrance, and the Cove's rewards. */
+.cove-screen { background: #FDE1E9; overflow: hidden; }
+.cove-screen .map-scroll { position: absolute; inset: 0; }
+/* The painting always covers the screen. On a phone taller than it is, it grows a little past both sides. */
+.cove-screen .cove-inner { position: relative; left: 50%; width: max(100%, 46.26dvh); height: auto; aspect-ratio: 853 / 1844; transform: translateX(-50%); overflow: hidden; }
+.cove-painting, .cove-water { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cove-screen .map-top { position: relative; z-index: 3; }
+.cove-screen .bottom-nav { margin-top: auto; }
+.cove-plate { position: absolute; left: 50%; top: 83.2%; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: .8rem; padding: .3rem 1.2rem; border-radius: 1.4rem; background: var(--panel); border: .15rem solid var(--panel-border); box-shadow: var(--shadow); color: var(--plum); pointer-events: none; }
+.cove-plate b { font-family: var(--display); font-weight: 800; font-size: 1.7rem; }
+.cove-plate small { display: flex; align-items: center; gap: .3rem; font-size: 1.25rem; font-weight: 800; }
+.cove-plate small .icon { color: var(--gold); }
+.cove-plate.all-stars { border-color: var(--gold); box-shadow: 0 0 0 .15rem var(--gold-light), var(--shadow); }
+
+/* Stops: placed by the center of their medallion, as in the Glade. */
+.cove-screen .stop { z-index: 1; }
+.cove-screen .gstop { width: 0; height: 0; transform: none; display: block; }
+.cove-screen .gstop .stop-btn { position: absolute; left: -4rem; top: -4rem; width: 8rem; height: 8rem; }
+.cove-screen .gstop .stars { position: absolute; bottom: 3.4rem; left: 0; transform: translateX(-50%); }
+.cove-screen .gstop .name-plate { position: absolute; top: 3rem; left: 0; transform: translateX(-50%); margin: 0; }
+.cove-screen .gstop.current .name-plate { top: 3.8rem; }
+.cove-screen .gstop.current .stars { display: none; }
+.cove-screen .gstop.open .portrait { border-color: var(--primary); }
+.cove-screen .gstop.locked .portrait { filter: saturate(.35) brightness(1.12); border-color: #CFE6E8; }
+.cove-screen .boss-stop .cove-boss-plate { position: absolute; top: 3.6rem; left: 0; transform: translateX(-50%); padding: .3rem 1.2rem; background: linear-gradient(180deg, #F6FDFD, #DDF2F2); color: var(--plum); border: .15rem solid #A9D8DA; }
+.cove-boss-plate small { color: #2B7780; font-size: 1.05rem; line-height: 1.1; }
+.cove-screen .boss-stop .cove-boss-plate b { font-size: 1.45rem; line-height: 1.15; display: block; }
+.cove-screen .boss-stop .stars { bottom: 4rem; }
+.cove-screen .boss-stop .lock-badge { right: .2rem; bottom: .8rem; }
+.cove-screen .stop-cta, .cove-screen .reward-chip { max-width: 11rem; }
+.cove-screen .stop-cta .play { padding: 0 1.5rem; }
+
+.rule-chip.tide { background: #E9F6F6; border-color: #A9D8DA; }
+.rule-chip.tide .icon { color: #2B8A94; }
+
+/* The Tide at the table */
+.tidal .table-row { justify-content: center; gap: 1.2rem; }
+.tidal .piles { gap: 1.2rem; }
+.tide-pool { position: relative; display: flex; gap: .8rem; }
+.tide-meter { flex: none; display: flex; flex-direction: column; align-items: center; gap: .4rem; width: 7rem; }
+.tide-shell { position: relative; overflow: hidden; width: 5.6rem; height: 5.6rem; border-radius: 50%; background: #FFF8F0; border: .22rem solid #7DBFC5; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; }
+.tide-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: #9FDCE0; transition: height calc(900ms * var(--t)) ease-in-out; }
+.high-tide .tide-fill { height: 78%; }
+.tide-fill svg { position: absolute; left: 0; bottom: calc(100% - .1rem); width: 200%; height: .8rem; animation: tide-roll 5s linear infinite; }
+.tide-left { position: relative; font-family: var(--display); font-weight: 800; font-size: 2.4rem; color: var(--plum); text-shadow: 0 0 .3rem #fff, 0 0 .3rem #fff; }
+.tide-name { font-size: 1.25rem; font-weight: 800; color: var(--ink-soft); white-space: nowrap; text-shadow: 0 0 .3rem #FFF8F4, 0 0 .3rem #FFF8F4, 0 0 .6rem #FFF8F4; }
+@keyframes tide-roll { to { transform: translateX(-50%); } }
+.tide-water { position: absolute; left: -.5rem; right: -.5rem; top: -1rem; height: 11.4rem; overflow: hidden; border-radius: 1rem; pointer-events: none; }
+.tide-swell { position: absolute; left: 0; right: 0; top: 1rem; bottom: 0; transform: translateY(110%); transition: transform calc(900ms * var(--t)) ease-in-out;
+  background: repeating-linear-gradient(118deg, rgba(255, 255, 255, .16) 0 .14rem, transparent .14rem .5rem), linear-gradient(180deg, rgba(159, 220, 224, .8), rgba(110, 190, 200, .88)); }
+.high-tide .tide-swell { transform: none; }
+.tide-swell svg { position: absolute; left: 0; bottom: calc(100% - .1rem); width: 200%; height: 1rem; animation: tide-roll 6s linear infinite; }
+.reduced .tide-swell svg, .reduced .tide-fill svg { animation: none; }
+.tide-banner { background: #E4F5F5; border-color: #7DBFC5; color: #1F4A4F; }
+
+/* Queen Marisol's entrance */
+.marisol-intro { background: transparent; }
+.mi-wave { position: absolute; inset: 0; }
+.mi-wave svg { position: absolute; left: 0; bottom: calc(100% - .2rem); width: 100%; height: 2.4rem; }
+.mi-wave.a { top: 4rem; background: #CDEDEE; color: #CDEDEE; }
+.mi-wave.b { top: 9rem; background: #E3F5F4; color: #E3F5F4; }
+.mi-wave.c { top: 15rem; background: repeating-linear-gradient(118deg, rgba(150, 210, 215, .13) 0 .14rem, transparent .14rem .5rem), #F6FCFB; color: #F6FCFB; }
+.mi-glow { background: radial-gradient(circle, rgba(130, 205, 210, .75), transparent 70%); }
+
+/* The Cove's rewards */
+.b-scallop { background-color: #EFA3B0; background-image: url("art/backs/scallop.webp"); }
+.b-pearl { background-color: #D9CDE6; background-image: url("art/backs/pearl.webp"); }
+.b-wave { background-color: #8FCBD2; background-image: url("art/backs/wave.webp"); }
+.b-coral-crown { background-color: #F0988C; background-image: url("art/backs/coral-crown.webp"); }
+.c-tide-pool, [data-cloth='tide-pool'] .cloth { --stitch-c: #8CC6CB; background-color: #D5EEEE; background-image: url("art/cloths/tide-pool.webp"); background-size: cover; background-position: center; }
+.c-sandy-shore, [data-cloth='sandy-shore'] .cloth { --stitch-c: #DDBE96; background-color: #F8EBD8; background-image: url("art/cloths/sandy-shore.webp"); background-size: cover; background-position: center; }
+.c-mermaid-scale, [data-cloth='mermaid-scale'] .cloth { --stitch-c: #C5A5D2; background-color: #E8DDF0; background-image: url("art/cloths/mermaid-scale.webp"); background-size: cover; background-position: center; }

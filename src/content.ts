@@ -1,6 +1,6 @@
 // Game content in one place: the title, the roster, every line of dialogue, unlocks, and Charms.
 import type { BotId } from './bots/profiles.ts';
-import type { GladeStopId } from './meta/save.ts';
+import type { CoveStopId, GladeStopId } from './meta/save.ts';
 
 export const TITLE = 'Ten Charms';
 
@@ -30,6 +30,13 @@ export const BOTS: Record<BotId, BotInfo> = {
   sable: { id: 'sable', name: 'Sable', letter: 'S', species: 'Raccoon', epithet: 'The Collector', color: '#C9C2CC', ink: '#3A2F3D', pips: 4, blurb: '' },
   mossback: { id: 'mossback', name: 'Old Mossback', letter: 'O', species: 'Tortoise', epithet: 'The Patient', color: '#A9C7B5', ink: '#26443A', pips: 4, blurb: '' },
   lunaria: { id: 'lunaria', name: 'Lunaria', letter: 'L', species: 'Fog-weaver fairy queen', epithet: 'The Fog Weaver', color: '#E6D9F2', ink: '#5B2340', pips: 5, blurb: '' },
+  shelby: { id: 'shelby', name: 'Shelby', letter: 'S', species: 'Hermit crab', epithet: 'The Shell Swapper', color: '#F7CDB8', ink: '#5B2340', pips: 3, blurb: 'Would swap anything for your last discard.' },
+  otto: { id: 'otto', name: 'Otto', letter: 'O', species: 'Sea otter', epithet: 'The Floater', color: '#BFE3E3', ink: '#26443A', pips: 3, blurb: 'Drifts along, collecting Runs.' },
+  coral: { id: 'coral', name: 'Coral', letter: 'C', species: 'Seahorse', epithet: 'The Dancer', color: '#C9EBD9', ink: '#26443A', pips: 3, blurb: 'Dances to one color all round long.' },
+  finn: { id: 'finn', name: 'Finn', letter: 'F', species: 'Pufferfish', epithet: 'The Worrier', color: '#CFD6F2', ink: '#3E2361', pips: 3, blurb: "Can't bear to hold a high card." },
+  inka: { id: 'inka', name: 'Inka', letter: 'I', species: 'Octopus', epithet: 'The Juggler', color: '#F6CEDC', ink: '#5B2340', pips: 4, blurb: 'Eight arms, and a memory for every discard.' },
+  barnaby: { id: 'barnaby', name: 'Captain Barnaby', letter: 'B', species: 'Pelican', epithet: 'The Bridge Keeper', color: '#C6E0F2', ink: '#26345A', pips: 4, blurb: 'Waits for his moment, then sails right out.' },
+  marisol: { id: 'marisol', name: 'Marisol', letter: 'M', species: 'Mermaid queen', epithet: 'The Tidecaller', color: '#A9E0DC', ink: '#1F4A4F', pips: 5, blurb: 'The sea does as she asks.' },
   puff: { id: 'puff', name: 'Puff', letter: 'P', species: 'Fog wisp', epithet: "Lunaria's Wisp", color: '#F4EEF8', ink: '#5B2340', pips: 0, blurb: '' },
   haze: { id: 'haze', name: 'Haze', letter: 'H', species: 'Fog wisp', epithet: "Lunaria's Wisp", color: '#F4EEF8', ink: '#5B2340', pips: 0, blurb: '' },
 };
@@ -37,10 +44,13 @@ export const BOTS: Record<BotId, BotInfo> = {
 /** Lunaria's full title, for the boss plate and her intro. */
 export const LUNARIA_TITLE = 'Lady Lunaria, the Fog Weaver';
 
+/** Marisol's full title, for the boss plate and her intro. */
+export const MARISOL_TITLE = 'Queen Marisol, the Tidecaller';
+
 export type LineTrigger =
   | 'laysDown' | 'skipped' | 'goesOut' | 'playsSkip' | 'loses' | 'wins'
   | 'humanLays' | 'humanTakesDiscard' | 'humanGoesOut' | 'intro' | 'humanNearWin'
-  | 'takesDiscard' | 'introLifted' | 'humanHitsCrown';
+  | 'takesDiscard' | 'introLifted' | 'humanHitsCrown' | 'tideIn';
 
 export const LINES: Record<BotId, Partial<Record<LineTrigger, string>>> = {
   pip: {
@@ -93,6 +103,34 @@ export const LINES: Record<BotId, Partial<Record<LineTrigger, string>>> = {
     laysDown: 'Woven, every thread.', playsSkip: 'Wait in the mist.', skipped: 'Clever. The fog remembers.', humanHitsCrown: 'Mind the thorns, dear.',
     humanNearWin: 'The fog grows thin. How brave of you.', loses: 'Then let there be morning.', wins: 'Back into the mist with you.',
   },
+  shelby: {
+    laysDown: 'A perfect fit!', skipped: 'Back in my shell, then.', takesDiscard: 'Ooh! Swap you.', goesOut: 'All moved in!',
+    humanTakesDiscard: 'I nearly lived in that one.', loses: "You've got a lovely shell. And cards.", wins: 'Home sweet win!',
+  },
+  otto: {
+    laysDown: 'Just floated together.', skipped: 'No rush. The water is warm.', tideIn: 'Up we go…', goesOut: 'And… splash.',
+    humanLays: 'Nice one, friend.', loses: 'Good swim. Again?', wins: 'Huh. I drifted into first.',
+  },
+  coral: {
+    laysDown: 'And… pose!', playsSkip: 'This dance is mine.', skipped: 'I missed my cue!', goesOut: 'Final bow!',
+    humanLays: 'Lovely footwork.', loses: 'Encore! I demand an encore.', wins: 'They always save the best for last.',
+  },
+  finn: {
+    laysDown: 'Oh! Oh, it worked?', skipped: "I knew it. I knew this would happen.", playsSkip: 'Sorry! Sorry. Sorry.', goesOut: 'I can breathe again!',
+    tideIn: "It's getting deep!", humanLays: 'Should I be worried? I am.', loses: 'I puffed up for nothing.', wins: 'Are you sure? Count again.',
+  },
+  inka: {
+    laysDown: 'Two arms was plenty.', playsSkip: 'Hold this a moment.', skipped: 'I still have seven other plans.', humanTakesDiscard: 'Noted. In ink.',
+    humanLays: 'I saw that coming.', loses: 'That goes in my notes.', wins: 'I never drop a thing.',
+  },
+  barnaby: {
+    laysDown: 'Steady as she goes.', skipped: "I've stood longer watches.", playsSkip: 'Bridge is closed, sailor.', tideIn: 'Tide in, right on time.',
+    goesOut: 'Anchors aweigh!', humanLays: 'Fine sailing.', loses: 'Cross, then. You earned it.', wins: 'The bridge stands another day.',
+  },
+  marisol: {
+    intro: 'Every tide in this cove answers to me. Will you?', laysDown: 'As the sea wills.', playsSkip: 'Let this wave pass you by.', skipped: 'Bold. The sea likes bold.',
+    tideIn: 'Rise.', humanLays: 'You swim well.', humanNearWin: 'The water is at your back, little rose. Hurry.', loses: 'Then the tide turns for you.', wins: 'The sea always comes back for more.',
+  },
   puff: { playsSkip: 'Poof!', laysDown: 'Puff puff!', skipped: 'Pfft.' },
   haze: { playsSkip: 'Shhh…', laysDown: 'Hazy… done.', skipped: '…!' },
 };
@@ -138,14 +176,46 @@ export function gladeStop(id: GladeStopId): GladeStop {
   return GLADE_STOPS.find((s) => s.id === id)!;
 }
 
+export type { CoveStopId };
+
+export type CoveStop = {
+  id: CoveStopId;
+  place: string;
+  featured: BotId;
+  /** Opponents in seat order, clockwise from the human: left, top, right. */
+  lineup: BotId[];
+  format: string;
+  opensAfter: CoveStopId[];
+  /** The tide as each round begins. */
+  tide: 'low' | 'high';
+  /** The most rounds for 2 and 3 stars, from scripts/simulate-cove.ts. */
+  stars: { two: number; three: number };
+};
+
+export const COVE_STOPS: CoveStop[] = [
+  { id: 'c1', place: 'The Tide Pools', featured: 'shelby', lineup: ['shelby', 'marigold'], format: '3 players', opensAfter: [], tide: 'low', stars: { two: 12, three: 11 } },
+  { id: 'l1', place: 'Kelp Shore', featured: 'otto', lineup: ['otto', 'shelby', 'mallow'], format: '4 players', opensAfter: ['c1'], tide: 'low', stars: { two: 14, three: 13 } },
+  { id: 'l2', place: 'Kelp Shore', featured: 'coral', lineup: ['coral', 'otto', 'velvet'], format: '4 players', opensAfter: ['l1'], tide: 'low', stars: { two: 14, three: 13 } },
+  { id: 'r1', place: 'Pearl Shore', featured: 'finn', lineup: ['finn', 'shelby', 'fennel'], format: '4 players', opensAfter: ['c1'], tide: 'high', stars: { two: 14, three: 13 } },
+  { id: 'r2', place: 'Pearl Shore', featured: 'inka', lineup: ['inka', 'finn', 'sable'], format: '4 players', opensAfter: ['r1'], tide: 'high', stars: { two: 14, three: 13 } },
+  { id: 'c2', place: 'The Twin Bridges', featured: 'barnaby', lineup: ['barnaby', 'coral', 'inka'], format: '4 players', opensAfter: ['l2', 'r2'], tide: 'low', stars: { two: 14, three: 13 } },
+  { id: 'c3', place: 'The Shell Palace', featured: 'marisol', lineup: ['otto', 'marisol', 'finn'], format: '4 players', opensAfter: ['c2'], tide: 'low', stars: { two: 14, three: 13 } },
+];
+
+export function coveStop(id: CoveStopId): CoveStop {
+  return COVE_STOPS.find((s) => s.id === id)!;
+}
+
 export type UnlockType = 'back' | 'cloth' | 'music' | 'mode';
 export type Requirement =
   | { kind: 'default' } | { kind: 'stop'; stop: number } | { kind: 'stars'; stars: number }
-  | { kind: 'glade'; stop: GladeStopId } | { kind: 'gladeStars'; stars: number };
+  | { kind: 'glade'; stop: GladeStopId } | { kind: 'gladeStars'; stars: number }
+  | { kind: 'cove'; stop: CoveStopId } | { kind: 'coveStars'; stars: number };
 export type Unlockable = { id: string; name: string; type: UnlockType; req: Requirement };
 
 const stop = (n: number): Requirement => ({ kind: 'stop', stop: n });
 const glade = (id: GladeStopId): Requirement => ({ kind: 'glade', stop: id });
+const cove = (id: CoveStopId): Requirement => ({ kind: 'cove', stop: id });
 
 export const UNLOCKABLES: Unlockable[] = [
   { id: 'rose-lattice', name: 'Rose Lattice', type: 'back', req: { kind: 'default' } },
@@ -173,6 +243,15 @@ export const UNLOCKABLES: Unlockable[] = [
   { id: 'mistveil', name: 'Mistveil', type: 'cloth', req: glade('g3') },
   { id: 'dawn-bloom', name: 'Dawn Bloom', type: 'back', req: glade('g3') },
   { id: 'sunrise-garden', name: 'Sunrise Garden', type: 'cloth', req: { kind: 'gladeStars', stars: 21 } },
+  { id: 'scallop', name: 'Scallop', type: 'back', req: cove('c1') },
+  { id: 'cove', name: 'Tidal Phases', type: 'mode', req: cove('c1') },
+  { id: 'wave', name: 'Rolling Wave', type: 'back', req: cove('l1') },
+  { id: 'pearl', name: 'Pearl', type: 'back', req: cove('r1') },
+  { id: 'tide-pool', name: 'Tide Pool', type: 'cloth', req: cove('l2') },
+  { id: 'sandy-shore', name: 'Sandy Shore', type: 'cloth', req: cove('r2') },
+  { id: 'tidesong', name: 'Tidesong', type: 'music', req: cove('c2') },
+  { id: 'coral-crown', name: 'Coral Crown', type: 'back', req: cove('c3') },
+  { id: 'mermaid-scale', name: 'Mermaid Scale', type: 'cloth', req: { kind: 'coveStars', stars: 21 } },
 ];
 
 export const TYPE_LABEL: Record<UnlockType, string> = { back: 'Card back', cloth: 'Tablecloth', music: 'Music', mode: 'Mode' };
@@ -181,6 +260,11 @@ export function requirementText(req: Requirement): string {
   if (req.kind === 'default') return 'Yours from the start';
   if (req.kind === 'stars') return req.stars === 15 ? 'Earn all 15 stars' : `Earn ${req.stars} stars`;
   if (req.kind === 'gladeStars') return `Earn all ${req.stars} Moonlit Glade stars`;
+  if (req.kind === 'coveStars') return `Earn all ${req.stars} Mermaid Cove stars`;
+  if (req.kind === 'cove') {
+    const s = coveStop(req.stop);
+    return `Win ${s.place} (${BOTS[s.featured].name})`;
+  }
   if (req.kind === 'glade') {
     const s = GLADE_STOPS.find((x) => x.id === req.stop)!;
     return `Win ${s.place} (${BOTS[s.featured].name})`;
@@ -193,7 +277,8 @@ const MOONLIT_FINALE = 10;
 export type CharmId =
   | 'first-bloom' | 'wild-at-heart' | 'not-today' | 'clean-sweep' | 'perfect-teatime'
   | 'rainbow' | 'steady-hands' | 'comeback' | 'garden-champion' | 'bouquet'
-  | 'fog-walker' | 'dawnbringer' | 'both-paths' | 'thornproof' | 'moonlit-mastery';
+  | 'fog-walker' | 'dawnbringer' | 'both-paths' | 'thornproof' | 'moonlit-mastery'
+  | 'beachcomber' | 'high-and-dry' | 'both-shores' | 'tidecaller' | 'tidal-mastery';
 
 export const CHARMS: { id: CharmId; name: string; text: string }[] = [
   { id: 'first-bloom', name: 'First Bloom', text: 'Lay down your first phase' },
@@ -212,10 +297,18 @@ export const CHARMS: { id: CharmId; name: string; text: string }[] = [
   { id: 'thornproof', name: 'Thornproof', text: 'Beat Lunaria without being skipped during the match' },
   // Built from the number, like every stage label.
   { id: 'moonlit-mastery', name: 'Moonlit Mastery', text: `Complete Moonlit Phase ${MOONLIT_FINALE}` },
+  { id: 'beachcomber', name: 'Beachcomber', text: 'Take the second discard at low tide' },
+  { id: 'high-and-dry', name: 'High and Dry', text: 'Go out while the tide is high' },
+  { id: 'both-shores', name: 'Both Shores', text: 'Win both stops on Kelp Shore and both on Pearl Shore' },
+  { id: 'tidecaller', name: 'Tidecaller', text: 'Beat Queen Marisol' },
+  { id: 'tidal-mastery', name: 'Tidal Mastery', text: `Complete Tidal Phase ${MOONLIT_FINALE}` },
 ];
 
 /** The Charms that belong to the Moonlit Glade, shown under their own heading. */
 export const GLADE_CHARMS: readonly CharmId[] = ['fog-walker', 'dawnbringer', 'both-paths', 'thornproof', 'moonlit-mastery'];
+
+/** The Charms that belong to Mermaid Cove. */
+export const COVE_CHARMS: readonly CharmId[] = ['beachcomber', 'high-and-dry', 'both-shores', 'tidecaller', 'tidal-mastery'];
 
 /* ---------- The Tower ---------- */
 

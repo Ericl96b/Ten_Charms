@@ -96,6 +96,6 @@ describe('accessibility and size', () => {
     const core = sum(files.filter((f) => !/[\\/](audio|portraits|art)[\\/]/.test(f)));
     assert.ok(total < 15 * 1024 * 1024);
     assert.ok(core < 3 * 1024 * 1024);
-    assert.ok(art < 6 * 1024 * 1024);
+    assert.ok(art < 10 * 1024 * 1024);
   });
 });

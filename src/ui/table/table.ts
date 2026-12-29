@@ -2,7 +2,7 @@
 import { decide, type BotId } from '../../bots/profiles.ts';
 import { simpleUnseen, tally, evaluate, usedCards } from '../../bots/analysis.ts';
 import { BOTS, LINES, type LineTrigger } from '../../content.ts';
-import { eligibleSkipTargets, nextRound, step } from '../../engine/game.ts';
+import { eligibleSkipTargets, nextRound, openDiscards, step } from '../../engine/game.ts';
 import { observe } from '../../engine/observation.ts';
 import { PHASES, checkGroup, checkHit, displayPhase, findArrangement, groupLabel, matchPhases, phaseText } from '../../engine/phases.ts';
 import { createRng } from '../../engine/rng.ts';
@@ -17,11 +17,12 @@ import { SPRING, animate, burst, center, finishAll, fx, motion, pause, rollNumbe
 import { charmToast, closeAllSheets, confirmSheet, invalid, noteToast, openSheet, tooltip } from '../overlays.ts';
 import { startAmbient, startBossAmbient, startFogAmbient } from './ambient.ts';
 import { dealAnimation, hitMoment, layDownMoment, otherLayDownMoment, outMoment, reshuffleMoment, roundEndMoment, skipOnHerMoment, skipOnBotMoment } from './moments.ts';
-import { bossDefeatMoment, lunariaDefeatMoment } from './boss.ts';
+import { bossDefeatMoment, lunariaDefeatMoment, marisolDefeatMoment } from './boss.ts';
+import { currentMoment, showTide, tideMeter, tideMoment, tideWater } from './tide.ts';
 import { reviewSheet, historySheet, showRoundEnd, showMatchEnd } from '../screens/end.ts';
 import { howToPlay } from '../screens/howto.ts';
 import { settingsScreen } from '../screens/settings.ts';
-import { isLunariaBoss, journey, mapMusic, towerGuardian } from '../screens/journey.ts';
+import { isLunariaBoss, isMarisolBoss, journey, mapMusic, towerGuardian } from '../screens/journey.ts';
 import { towerResult } from '../screens/tower-end.ts';
 import { Tutorial } from './tutorial.ts';
 
@@ -42,6 +43,9 @@ export class Table {
   drawEl!: HTMLElement;
   drawCount!: HTMLElement;
   discardEl!: HTMLElement;
+  /** The second discard and the tide's meter, only at a table with the Tide. */
+  underEl: HTMLElement | null = null;
+  tideEl: HTMLElement | null = null;
   laidEl!: HTMLElement;
   panelEl!: HTMLElement;
   handEl!: HTMLElement;
@@ -101,7 +105,7 @@ export class Table {
     const opponents = m.lineup.length;
     this.root = h('div.screen.table-screen', {
       'data-screen': 'table', 'data-cloth': m.boss ? 'midnight-garden' : m.cloth, 'data-back': m.back,
-      class: `${m.boss ? 'boss' : ''} ${isLunariaBoss(m) ? 'lunaria-boss' : ''} ${this.fogged ? 'fogged' : ''} ${opponents === 1 ? 'duel' : ''} ${opponents > 3 ? 'crowded' : ''}`,
+      class: `${m.boss ? 'boss' : ''} ${isLunariaBoss(m) ? 'lunaria-boss' : ''} ${isMarisolBoss(m) ? 'marisol-boss' : ''} ${m.game.tide ? 'tidal' : ''} ${this.fogged ? 'fogged' : ''} ${opponents === 1 ? 'duel' : ''} ${opponents > 3 ? 'crowded' : ''}`,
     });
     const garland = h('div.garland', { html: garlandSvg() });
     const menuBtn = h('button.round-btn', { 'aria-label': 'Menu', html: icon('menu'), onclick: () => this.pauseMenu(), 'data-testid': 'menu' });
@@ -136,14 +140,21 @@ export class Table {
     const drawStack = h('div.pile-wrap', null, this.drawEl, h('span.pile-label', null, 'Draw · ', this.drawCount));
     this.discardEl = h('button.pile.discard', { 'aria-label': 'Discard pile', 'data-testid': 'discard-pile' });
     const discardStack = h('div.pile-wrap', null, this.discardEl, h('span.pile-label', null, 'Discard'));
+    if (m.game.tide) {
+      this.underEl = h('button.pile.discard.second', { 'aria-label': 'Second discard', 'data-testid': 'under-pile' });
+      this.tideEl = tideMeter(this);
+    }
+    const discards = this.underEl
+      ? h('div.tide-pool', null, discardStack, h('div.pile-wrap', null, this.underEl, h('span.pile-label', null, 'Second')), tideWater())
+      : discardStack;
     this.laidEl = h('div.laid', { 'data-testid': 'laid' });
     this.clothEl = h('div.cloth', { 'data-testid': 'cloth' },
       h('div.stitch'),
       this.ribbon,
       h('div.table-row', null,
-        h('div.decor.teacup', { html: teacupSvg() }),
-        h('div.piles', null, drawStack, discardStack),
-        h('div.decor.candle', { html: candleSvg() }),
+        this.tideEl ?? h('div.decor.teacup', { html: teacupSvg() }),
+        h('div.piles', null, drawStack, discards),
+        this.tideEl ? null : h('div.decor.candle', { html: candleSvg() }),
       ),
       this.laidEl,
       h('i.rest-petal.a'), h('i.rest-petal.b'),
@@ -183,6 +194,7 @@ export class Table {
       this.ambientStop = () => { prev(); stop(); };
     }
     this.syncTension();
+    showTide(this);
     this.render();
     const resize = () => { this.measure(); this.layoutHand(); };
     window.addEventListener('resize', resize);
@@ -373,7 +385,7 @@ export class Table {
     const topId = topCard ? String(topCard.id) : '';
     if (this.discardEl.dataset.top !== topId || this.discardEl.dataset.size !== String(Math.min(pile.length, 2))) {
       clear(this.discardEl);
-      if (pile.length > 1) {
+      if (pile.length > 1 && !this.underEl) {
         const under = cardEl(pile[pile.length - 2]);
         under.style.transform = `rotate(${this.discardRotation(pile[pile.length - 2].id)}deg)`;
         under.classList.add('under');
@@ -388,7 +400,23 @@ export class Table {
       this.discardEl.dataset.size = String(Math.min(pile.length, 2));
     }
     const drawing = this.myTurn && g.stage === 'draw';
-    const canTake = drawing && !!topCard && topCard.kind !== 'skip';
+    const open = drawing ? openDiscards(g).map((x) => x.source) : [];
+    const canTake = open.includes('discard');
+    if (this.underEl) {
+      const second = pile[pile.length - 2];
+      const id = second ? String(second.id) : '';
+      if (this.underEl.dataset.top !== id) {
+        clear(this.underEl);
+        if (second) {
+          const el = cardEl(second);
+          el.style.transform = `rotate(${this.discardRotation(second.id)}deg)`;
+          this.underEl.append(el);
+        }
+        this.underEl.dataset.top = id;
+      }
+      this.underEl.classList.toggle('invite', open.includes('under'));
+      this.underEl.setAttribute('aria-label', second ? `Second discard, ${cardEl(second).getAttribute('aria-label')}` : 'Second discard, none');
+    }
     this.drawEl.classList.toggle('invite', drawing && g.drawPile.length > 0);
     this.discardEl.classList.toggle('invite', canTake);
     if (drawing) fx('ambient.pileInvite');
@@ -611,7 +639,7 @@ export class Table {
 
   ribbonText(): string {
     const g = this.game;
-    if (g.stage === 'draw') return 'Your turn — draw a card';
+    if (g.stage === 'draw') return g.tide?.high && g.drawPile.length > 0 ? 'High tide — draw from the pile' : 'Your turn — draw a card';
     if (!this.me.laidDown) return 'Your turn — lay down or discard';
     const canHit = this.me.hand.some((c) => this.hitTargets(c).length > 0);
     return canHit ? 'Your turn — hit or discard' : 'Your turn — discard to end your turn';
@@ -621,13 +649,20 @@ export class Table {
     const g = this.game;
     const my = this.myTurn;
     const me = this.me;
-    this.ribbon.classList.toggle('show', my);
+    const passing = this.passing;
+    const next = BOTS[this.match.lineup[0]].name;
+    this.ribbon.classList.toggle('show', my || passing);
     if (my) this.ribbon.textContent = this.ribbonText();
+    if (passing) this.ribbon.textContent = `The Current — choose a card for ${next}`;
     const sel = this.selected.length === 1 ? this.cardById(this.selected[0]) : undefined;
     let label: string;
     let active = false;
-    let mode: 'lay' | 'hit' | 'discard' = 'lay';
-    if (me.laidDown) {
+    let mode: 'lay' | 'hit' | 'discard' | 'pass' = 'lay';
+    if (passing) {
+      label = `Pass to ${next}`;
+      mode = 'pass';
+      active = !!sel;
+    } else if (me.laidDown) {
       const hittable = sel ? this.hitTargets(sel).length > 0 : me.hand.some((c) => this.hitTargets(c).length > 0);
       if (hittable) { label = 'Hit'; mode = 'hit'; active = my && g.stage === 'play' && !!sel; }
       else { label = 'Discard'; mode = 'discard'; active = my && g.stage === 'play' && !!sel; }
@@ -688,6 +723,7 @@ export class Table {
     this.discardBtn.addEventListener('click', () => this.onDiscardButton());
     this.bindPile(this.drawEl, 'pile');
     this.bindPile(this.discardEl, 'discard');
+    if (this.underEl) this.bindPile(this.underEl, 'under');
     this.bindHandDrag();
     this.root.addEventListener('pointerdown', () => this.onTapAnywhere());
   }
@@ -715,12 +751,12 @@ export class Table {
     this.breathing = null;
   }
 
-  bindPile(pile: HTMLElement, source: 'pile' | 'discard'): void {
+  bindPile(pile: HTMLElement, source: 'pile' | 'discard' | 'under'): void {
     let down: { x: number; y: number; id: number; time: number; moved: boolean; ghost: HTMLElement | null; held: boolean } | null = null;
     let holdTimer = 0;
     pile.addEventListener('pointerdown', (e) => {
       down = { x: e.clientX, y: e.clientY, id: e.pointerId, time: Date.now(), moved: false, ghost: null, held: false };
-      if (source === 'discard') {
+      if (source !== 'pile') {
         holdTimer = window.setTimeout(() => {
           if (down && !down.moved) { down.held = true; historySheet(this); }
         }, 420);
@@ -735,7 +771,7 @@ export class Table {
         clearTimeout(holdTimer);
         if (this.myTurn && this.game.stage === 'draw') {
           const r = rectOf(pile);
-          const top = source === 'discard' ? this.game.discardPile[this.game.discardPile.length - 1] : null;
+          const top = source === 'pile' ? null : this.game.discardPile[this.game.discardPile.length - (source === 'under' ? 2 : 1)];
           const ghost = top && top.kind !== 'skip' ? cardEl(top) : backEl(this.match.back);
           const host = rectOf(this.fxEl);
           ghost.classList.add('flyer', 'drag-ghost');
@@ -776,7 +812,7 @@ export class Table {
 
   cleanups: (() => void)[] = [];
 
-  tryDraw(source: 'pile' | 'discard', pile: HTMLElement): void {
+  tryDraw(source: 'pile' | 'discard' | 'under', pile: HTMLElement): void {
     this.enqueue(async () => {
       if (!this.myTurn) {
         // On her opponent's turn a tap on the discard pile is not an error; it does nothing.
@@ -1039,6 +1075,7 @@ export class Table {
 
   onPrimary(): void {
     const mode = this.primaryBtn.dataset.mode;
+    if (this.passing) { this.passCard(); return; }
     if (!this.myTurn) return;
     if (this.game.stage === 'draw') {
       invalid(this.primaryBtn, 'You need to draw first.');
@@ -1068,9 +1105,20 @@ export class Table {
     else invalid(this.primaryBtn, "That card can't join any group.");
   }
 
+  /** The Current is waiting for her card. */
+  get passing(): boolean {
+    return this.game.stage === 'pass' && this.game.passing?.[0] === null;
+  }
+
+  passCard(): void {
+    if (this.selected.length !== 1) { invalid(this.primaryBtn, 'Select one card to pass.'); return; }
+    const cardId = this.selected[0];
+    this.enqueue(() => (this.passing ? this.doAction({ type: 'pass', seat: 0, cardId }, this.primaryBtn).then(() => undefined) : undefined));
+  }
+
   onGroupTap(id: number, e: MouseEvent): void {
     const el = this.laidEl.querySelector(`[data-group-id="${id}"]`);
-    if (this.game.current !== 0) return;
+    if (this.game.current !== 0 || this.game.stage === 'pass') return;
     if (this.game.stage === 'draw') { invalid(el, 'You need to draw first.'); return; }
     if (!this.me.laidDown) { invalid(el, 'Lay down your phase before hitting.'); return; }
     if (this.selected.length !== 1) { invalid(el, 'Select one card first.'); return; }
@@ -1192,7 +1240,7 @@ export class Table {
   /** Remembers where the moving cards are, before the state changes. */
   captureFrom(action: Action): Map<number, DOMRect> {
     const out = new Map<number, DOMRect>();
-    if (action.type === 'discard' || action.type === 'hit') {
+    if (action.type === 'discard' || action.type === 'hit' || action.type === 'pass') {
       const el = this.handEls.get(action.cardId);
       if (el) out.set(action.cardId, rectOf(el.querySelector('.card')!));
     } else if (action.type === 'layDown') {
@@ -1219,6 +1267,7 @@ export class Table {
     }
     for (const e of events) {
       if (e.type === 'draw' && e.seat === 0 && !ui.order.includes(e.card.id)) ui.order.push(e.card.id);
+      if (e.type === 'passed') ui.order.push(...e.moves.filter((m) => m.to === 0).map((m) => m.card.id));
       if (e.type === 'roundStart') { ui.slots = ui.slots.map(() => []); }
     }
     ui.order = ui.order.filter((id) => this.game.players[0].hand.some((c) => c.id === id));
@@ -1258,6 +1307,7 @@ export class Table {
         this.lastActive = -1;
         this.handDimmed = false;
         this.syncTension();
+        showTide(this);
         this.dealing = true;
         this.render();
         await dealAnimation(this);
@@ -1267,8 +1317,12 @@ export class Table {
         break;
       }
       case 'phaseChosen': break;
+      case 'tide': await tideMoment(this, e.high); break;
+      case 'passStart': fx('tide.pass'); break;
+      case 'passed': await currentMoment(this, e); break;
       case 'turnStart': {
         this.setActiveChip();
+        showTide(this);
         if (e.seat === 0) {
           this.handDimmed = false;
           this.handEl.classList.remove('dim');
@@ -1360,13 +1414,14 @@ export class Table {
   }
 
   async presentDraw(e: Extract<GameEvent, { type: 'draw' }>): Promise<void> {
-    const source = e.source === 'pile' ? this.drawEl : this.discardEl;
+    const source = e.source === 'pile' ? this.drawEl : e.source === 'under' ? this.underEl! : this.discardEl;
     const from = rectOf(source);
-    const opening = e.source === 'discard' ? from : from;
+    const opening = from;
+    const taken = e.source !== 'pile';
     if (e.seat === 0) {
       fx(e.source === 'pile' ? 'card.draw' : 'card.takeDiscard');
       sfx(e.source === 'pile' ? 'draw' : 'takeDiscard');
-      if (e.source === 'discard') {
+      if (taken) {
         burst(from.left + from.width / 2, from.top + from.height / 2, 7, ['petal'], 60);
         this.match.lineup.forEach((_, i) => this.say(i + 1, 'humanTakesDiscard'));
       }
@@ -1387,10 +1442,10 @@ export class Table {
       this.renderPiles();
       const to = rectOf(this.chips[e.seat]);
       const target = { left: to.left + to.width / 2 - from.width * 0.25, top: to.top + to.height / 2 - from.height * 0.25, width: from.width * 0.5, height: from.height * 0.5 };
-      if (e.source === 'discard') { sfx('takeDiscard', { quiet: 0.6 }); this.say(e.seat, 'takesDiscard'); }
+      if (taken) { sfx('takeDiscard', { quiet: 0.6 }); this.say(e.seat, 'takesDiscard'); }
       else sfx('draw', { quiet: 0.5 });
       fx(e.source === 'pile' ? 'card.draw' : 'card.takeDiscard');
-      await flyCard(this, e.source === 'discard' ? e.card : null, from, target, false, 240);
+      await flyCard(this, taken ? e.card : null, from, target, false, 240);
       this.renderChips();
     }
   }
@@ -1444,6 +1499,17 @@ export class Table {
           this.commit({ type: 'choosePhase', seat: pendingBot, phase: 0 }, res.events);
           await this.play(res.events);
         }
+        continue;
+      }
+      if (g.stage === 'pass') {
+        // The bots choose first. Nothing shows which cards, and nothing moves until she has chosen too.
+        const seat = g.passing!.findIndex((id, i) => i > 0 && id === null);
+        if (seat < 0) { this.render(); this.autoHook?.(); return; }
+        const action = decide(this.match.lineup[seat - 1], observe(g, seat), this.botDice);
+        const res = step(g, action);
+        if (!res.ok) throw new Error(`Bot pass rejected: ${res.reason}`);
+        this.commit(action, res.events);
+        await this.play(res.events);
         continue;
       }
       if (g.current === 0) {
@@ -1529,6 +1595,7 @@ export class Table {
     const summary: MatchSummary = finishMatch(app.save, this.match);
     if (this.game.winners.includes(0) && this.match.boss) await bossDefeatMoment(this);
     if (summary.liftedFog) await lunariaDefeatMoment(this);
+    if (summary.humanWon && isMarisolBoss(this.match)) await marisolDefeatMoment(this);
     const finished = this.match;
     app.save.match = null;
     persist();
@@ -1537,10 +1604,10 @@ export class Table {
       const seat = i + 1;
       const won = this.game.winners.includes(seat);
       this.setFace(seat, won ? 'happy' : 'sad');
-      if (bot === 'nightshade' || (bot === 'lunaria' && isLunariaBoss(finished))) this.say(seat, won ? 'wins' : 'loses', true);
+      if (bot === 'nightshade' || (bot === 'lunaria' && isLunariaBoss(finished)) || (bot === 'marisol' && isMarisolBoss(finished))) this.say(seat, won ? 'wins' : 'loses', true);
       else this.say(seat, won ? 'wins' : 'loses', won);
     });
-    await pause(finished.boss || isLunariaBoss(finished) ? 1600 : 700);
+    await pause(finished.boss || isLunariaBoss(finished) || isMarisolBoss(finished) ? 1600 : 700);
     if (!this.alive) return;
     if (summary.tower) { towerResult(this, finished, summary); return; }
     showMatchEnd(this, finished, summary);
@@ -1559,7 +1626,7 @@ export class Table {
   }
 
   syncTension(): void {
-    if (!this.match.boss && !isLunariaBoss(this.match) && !towerGuardian(this.match)) return;
+    if (!this.match.boss && !isLunariaBoss(this.match) && !isMarisolBoss(this.match) && !towerGuardian(this.match)) return;
     // Map 1's rule, also at Lunaria's table: the tension layer joins once anyone reaches the last two phases.
     // A Tower floor's list is three long, so there it joins on Phase 3, its final phase.
     const list = this.game.phases;
