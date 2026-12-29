@@ -13,5 +13,5 @@
 | `assets/audio/reshuffle.m4a` (card-shuffle) | Casino Audio 1.1 by Kenney, kenney.nl | CC0 1.0 |
 | All other sound effects | Synthesized in the app (`src/ui/audio/sfx.ts`) | Original |
 | All music | Composed and synthesized in the app (`src/ui/audio/music.ts`) | Original |
-| Tower and Crossroads art (`public/art/`) | Made with an AI image generator and edited for this game | Original |
+| Tower and Crossroads art, portraits, card backs, tablecloths and win art (`public/art/`, `assets/portraits/`) | Made with an AI image generator and edited for this game | Original |
 | Card art, icons, decor, app icon | Drawn in code for this game | Original |

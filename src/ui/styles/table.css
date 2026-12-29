@@ -76,8 +76,8 @@
 .pile.invite { animation: pile-pulse 1.6s ease-in-out infinite; }
 @keyframes pile-pulse { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(217, 164, 65, 0)); } 50% { transform: scale(1.035); filter: drop-shadow(0 0 .8rem rgba(217, 164, 65, .85)); } }
 .reduced .pile.invite { animation: none; filter: drop-shadow(0 0 .6rem rgba(217, 164, 65, .9)); }
-.pile-label { font-size: 1.25rem; font-weight: 800; color: var(--ink-soft); min-height: 1.6rem; white-space: pre; }
-.boss:not(.daylight) .pile-label, .boss:not(.daylight) .laid-label { color: #F5DDE6; }
+.pile-label { font-size: 1.25rem; font-weight: 800; color: var(--ink-soft); min-height: 1.6rem; white-space: pre; text-shadow: 0 0 .3rem #FFF8F4, 0 0 .3rem #FFF8F4, 0 0 .6rem #FFF8F4; }
+.boss:not(.daylight) .pile-label, .boss:not(.daylight) .laid-label { color: #F5DDE6; text-shadow: none; }
 .zone-valid { outline: .25rem solid var(--gold-bright); outline-offset: .15rem; border-radius: 1rem; }
 .zone-dim { opacity: .55; }
 .zone-over { filter: brightness(1.08); transform: scale(1.04); }

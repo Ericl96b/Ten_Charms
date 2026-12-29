@@ -51,7 +51,7 @@ await build({
   entryPoints: [join(root, 'src', 'ui', 'styles', 'index.css')],
   bundle: true,
   minify: !dev,
-  external: ['fonts/*'],
+  external: ['fonts/*', 'art/*'],
   outfile: join(out, 'app.css'),
   logLevel: 'warning',
 });

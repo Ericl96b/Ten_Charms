@@ -169,11 +169,7 @@ async function victory(t: Table, match: SavedMatch, s: MatchSummary): Promise<vo
   screen.append(stage);
   const roseWrap = h('div.rose-wrap', { html: bigRose() });
   stage.append(roseWrap);
-  const layers = roseWrap.querySelectorAll('.pl');
-  layers.forEach((l, i) => {
-    const stepMs = motion.reduced ? 300 : 900;
-    void animate(l, [{ transform: 'scale(.15) rotate(-40deg)', opacity: 0 }, { transform: 'scale(1) rotate(0)', opacity: 1 }], { ms: stepMs * 0.7, delay: i * stepMs * 0.1, ease: SPRING });
-  });
+  void animate(roseWrap.firstElementChild!, [{ transform: 'scale(.12) rotate(-70deg)', opacity: 0 }, { transform: 'scale(1) rotate(0)', opacity: 1 }], { ms: motion.reduced ? 300 : 900, ease: SPRING });
   const title = h('h1.vic-title', { 'data-testid': 'victory-title' }, 'Victory!');
   stage.append(title);
   void animate(title, [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], { ms: 420, delay: 420 });

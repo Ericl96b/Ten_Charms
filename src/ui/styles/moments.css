@@ -81,7 +81,7 @@
 
 /* Victory and loss */
 .victory { background: none; padding: 0; align-items: center; justify-content: center; z-index: 62; overflow: hidden; }
-.victory .dim { position: absolute; inset: 0; background: rgba(42, 15, 47, .6); }
+.victory .dim { position: absolute; inset: 0; background: #FFE3EA url("art/win/scene.webp") center / cover; }
 .vic-stage { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; padding: 1.6rem; width: 100%; }
 .rose-wrap { width: 24rem; height: 24rem; margin-bottom: -7rem; }
 .big-rose { width: 100%; height: 100%; overflow: visible; }
@@ -91,7 +91,7 @@
 .vstar.on { color: var(--gold-bright); }
 .vstar.off { color: transparent; }
 .vstar.off svg path { stroke: var(--gold-pale); stroke-width: 1.2; fill: none; }
-.vic-rounds { color: #FFF4F7; font-weight: 800; font-size: 1.6rem; margin-top: 1rem; }
+.vic-rounds { color: var(--plum); font-weight: 800; font-size: 1.6rem; margin-top: 1rem; }
 .reveal { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; background: rgba(42, 15, 47, .82); color: #fff; padding: 2rem; }
 .reveal-cup { position: relative; width: 16rem; height: 18rem; display: flex; align-items: center; justify-content: center; perspective: 60rem; background: radial-gradient(circle, rgba(246, 210, 127, .5), transparent 65%); }
 .reveal-item { width: 10rem; height: 14rem; display: flex; align-items: center; justify-content: center; }
@@ -115,7 +115,7 @@
 /* Boss intro */
 .boss-intro { position: absolute; inset: 0; z-index: 75; overflow: hidden; }
 .bi-dark { position: absolute; inset: 0; background: #1E0B22; }
-.bi-cloth { position: absolute; left: 1.2rem; right: 1.2rem; top: 22%; height: 34%; border-radius: 2.6rem; background-color: #3A1640; background-image: radial-gradient(circle at 25% 30%, #D9A441 .13rem, transparent .16rem), radial-gradient(circle at 70% 60%, #F6D27F .11rem, transparent .14rem); background-size: 3.6rem 3.6rem; }
+.bi-cloth { position: absolute; left: 1.2rem; right: 1.2rem; top: 22%; height: 34%; border-radius: 2.6rem; background-color: #3A1640; background-image: url("art/cloths/midnight-garden.webp"); background-size: cover; background-position: center; }
 .bi-moth { top: 0; }
 .bi-center { position: absolute; left: 0; right: 0; top: 24%; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 2rem; gap: 1.2rem; }
 .bi-glow { position: absolute; top: -3rem; width: 18rem; height: 18rem; border-radius: 50%; background: radial-gradient(circle, rgba(180, 138, 224, .75), transparent 70%); }

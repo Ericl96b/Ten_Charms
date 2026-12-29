@@ -97,18 +97,9 @@ export function cardEl(card: Card, mini = false): HTMLElement {
   return el;
 }
 
-/** Center medallions for the Moonlit Glade's card backs. */
-const BACK_MEDALS: Record<string, string> = {
-  'bunny-hop': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 10C8 6 8.2 2.5 9.6 2.5S11.5 6 11 10ZM13 10c.2-4 1.3-7.2 2.6-7S16 6.6 14.5 10Z" fill="#E77A9C"/><ellipse cx="12" cy="15" rx="5.6" ry="5" fill="#E77A9C"/><circle cx="6.5" cy="17" r="1.8" fill="#E77A9C"/><circle cx="13.4" cy="13" r=".7" fill="#5B2340"/></svg>',
-  'lantern-glow': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3" stroke="#C9973F" stroke-width="1.4"/><rect x="7" y="5" width="10" height="13" rx="3" fill="#FFE9A8" stroke="#C9973F" stroke-width="1.4"/><circle cx="12" cy="11.5" r="2.6" fill="#F2A23C"/><path d="M8 20h8" stroke="#C9973F" stroke-width="1.4" stroke-linecap="round"/></svg>',
-  'lily-pad': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19C6 17 5 11 9 8c1 3 2 4 3 4s2-1 3-4c4 3 3 9-3 11Z" fill="#E8789A"/><path d="M12 13C9 12 8 8 12 4c4 4 3 8 0 9Z" fill="#F2A7BC"/></svg>',
-  'dawn-bloom': '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="#D9A441" stroke-width="1.3" stroke-linecap="round"><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.5 4.5l2 2M17.5 17.5l2 2M4.5 19.5l2-2M17.5 6.5l2-2"/></g><circle cx="12" cy="12" r="5.6" fill="#E8789A"/><circle cx="12" cy="12" r="3.4" fill="#F2A7BC"/><path d="M10.3 12a1.9 1.9 0 1 1 2.8 1.5" fill="none" stroke="#FFF8F4" stroke-width=".9" stroke-linecap="round"/></svg>',
-};
-
 export function backEl(backId: string, mini = false): HTMLElement {
   const el = document.createElement('div');
   el.className = `card card-back b-${backId}${mini ? ' mini' : ''}`;
-  el.innerHTML = `<i class="medal">${backId === 'rose-lattice' ? `<svg class="suit" viewBox="0 0 24 24" fill="currentColor">${FLOWER}</svg>` : BACK_MEDALS[backId] ?? ''}</i>`;
   return el;
 }
 
@@ -145,10 +136,14 @@ function paintPortrait(wrap: HTMLElement, bot: BotId, size: string, expression: 
     wrap.innerHTML = wispSvg(bot, expression);
     return;
   }
-  const name = `${bot}-${expression}`;
-  if (__PORTRAITS__.includes(name)) {
+  // Not every face is painted for every bot. Any that is missing shows the neutral one.
+  const name = [`${bot}-${expression}`, `${bot}-neutral`].find((n) => __PORTRAITS__.includes(n));
+  if (name) {
+    const src = `portraits/${name}-${size === 'small' ? 256 : 512}.webp`;
+    // The same picture again would only flicker.
+    if (wrap.querySelector('img')?.getAttribute('src') === src) return;
     wrap.classList.add('painted');
-    wrap.innerHTML = `<img alt="" src="portraits/${name}-${size === 'small' ? 256 : 512}.webp">`;
+    wrap.innerHTML = `<img alt="" src="${src}">`;
   } else {
     wrap.classList.remove('painted');
     wrap.innerHTML = `<span>${BOTS[bot].letter}</span>`;
@@ -213,15 +208,14 @@ export function petalSvg(color = 'var(--rose-blush)'): string {
   return `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1c6 3 9 8 6 13-2 3-8 5-12 2C0 13 3 5 10 1Z" fill="${color}"/></svg>`;
 }
 
+/** The painted rose that blooms on a win. */
 export function bigRose(): string {
-  const layer = (n: number, r: number, c: string, cls: string) => {
-    let out = `<g class="${cls}">`;
-    for (let i = 0; i < n; i++) {
-      out += `<ellipse cx="0" cy="${-r}" rx="${r * 0.72}" ry="${r}" fill="${c}" transform="rotate(${(360 / n) * i})"/>`;
-    }
-    return `${out}</g>`;
-  };
-  return `<svg class="big-rose" viewBox="-110 -110 220 220" aria-hidden="true">${layer(8, 70, '#F2A7BC', 'pl pl1')}${layer(7, 52, '#E8789A', 'pl pl2')}${layer(6, 36, '#C7406E', 'pl pl3')}${layer(5, 20, '#A32C57', 'pl pl4')}</svg>`;
+  return '<img class="big-rose" alt="" src="art/win/rose.webp">';
+}
+
+/** Fetches the win pictures ahead of time, so the victory screen never opens on blanks. */
+export function preloadWinArt(): void {
+  for (const name of ['scene', 'rose']) new Image().src = `art/win/${name}.webp`;
 }
 
 export function teacupLid(): string {

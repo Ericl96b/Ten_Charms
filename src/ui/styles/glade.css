@@ -166,39 +166,30 @@
 .li-dissolve { position: absolute; width: 10rem; height: 10rem; border-radius: 50%; background: radial-gradient(circle, rgba(242, 167, 188, .9), rgba(249, 213, 224, .5) 50%, transparent 70%); pointer-events: none; }
 
 /* The Glade's card backs */
-.card-back .medal svg { width: 100%; height: 100%; }
-.b-lantern-glow { background-color: #E9A3B6; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M12 0L24 12L12 24L0 12Z' fill='none' stroke='%23F6D27F' stroke-opacity='.55' stroke-width='1'/%3E%3Crect x='10' y='9' width='4' height='6' rx='1.5' fill='%23FFE9A8'/%3E%3C/svg%3E"); background-size: 1.8rem 1.8rem; }
-.b-lantern-glow .medal { width: 3.4rem; height: 3.4rem; margin: -1.7rem 0 0 -1.7rem; background: radial-gradient(circle, #FFF6E0 55%, rgba(255, 233, 168, .6) 70%, transparent 72%); padding: .5rem; }
-.b-bunny-hop { background-color: #F0A7BD; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg fill='%23FFF4EA'%3E%3Cpath d='M7 9c-1-4 0-6 1-6s1 3 0 6zM10 9c0-4 1-6 2-6s1 3-1 6z'/%3E%3Cellipse cx='9.5' cy='12' rx='3.6' ry='3'/%3E%3Ccircle cx='6' cy='13' r='1.2'/%3E%3Cpath d='M27 29c-1-4 0-6 1-6s1 3 0 6zM30 29c0-4 1-6 2-6s1 3-1 6z'/%3E%3Cellipse cx='29.5' cy='32' rx='3.6' ry='3'/%3E%3Ccircle cx='26' cy='33' r='1.2'/%3E%3C/g%3E%3Cpath d='M30 8l-6 7 1 1 7-6z' fill='%23F5A97A'/%3E%3Cpath d='M30 8l2-3M31 9l3-1' stroke='%237FAE77' stroke-width='1.2'/%3E%3Cpath d='M10 28l-6 7 1 1 7-6z' fill='%23F5A97A'/%3E%3Cpath d='M10 28l2-3M11 29l3-1' stroke='%237FAE77' stroke-width='1.2'/%3E%3C/svg%3E"); background-size: 2.6rem 2.6rem; }
-.b-bunny-hop .medal { width: 3.2rem; height: 3.2rem; margin: -1.6rem 0 0 -1.6rem; background: #FFF6EE; border: .25rem solid #D9A441; padding: .3rem; }
-.b-lily-pad { background-color: #B9D3B0; background-image: radial-gradient(circle at 30% 30%, #9FC58F .5rem, transparent .52rem), radial-gradient(circle at 75% 70%, #8FB58A .45rem, transparent .47rem), radial-gradient(circle at 70% 25%, #F2C4D3 .3rem, transparent .32rem); background-size: 2.2rem 2.2rem; }
-.b-lily-pad .medal { width: 3rem; height: 3rem; margin: -1.5rem 0 0 -1.5rem; background: #FFF6EE; border: .2rem solid #E8A9BE; padding: .3rem; }
-.b-dawn-bloom { background-color: #F7A08A; background-image: linear-gradient(180deg, #E8789A 0%, #F3A08E 55%, #FFD3A0 100%); }
-.b-dawn-bloom .medal { width: 4.2rem; height: 4.2rem; margin: -2.1rem 0 0 -2.1rem; }
+.b-lantern-glow { background-color: #E9A3B6; background-image: url("art/backs/lantern-glow.webp"); }
+.b-bunny-hop { background-color: #F0A7BD; background-image: url("art/backs/bunny-hop.webp"); }
+.b-lily-pad { background-color: #B9D3B0; background-image: url("art/backs/lily-pad.webp"); }
+.b-dawn-bloom { background-color: #F7A08A; background-image: url("art/backs/dawn-bloom.webp"); }
 
 /* The Glade's tablecloths */
 .c-firefly-meadow, [data-cloth='firefly-meadow'] .cloth {
   --stitch-c: #EBB9C8;
   background-color: #FBE1E6;
-  background-image: radial-gradient(circle at 20% 30%, #F2C94C .14rem, transparent .17rem), radial-gradient(circle at 65% 15%, #E9B94A .1rem, transparent .13rem), radial-gradient(circle at 80% 70%, #F2C94C .13rem, transparent .16rem), radial-gradient(circle at 35% 80%, #E9B94A .11rem, transparent .14rem);
-  background-size: 4.4rem 4.4rem;
+  background-image: url("art/cloths/firefly-meadow.webp"); background-size: cover; background-position: center;
 }
 .c-trinket-quilt, [data-cloth='trinket-quilt'] .cloth {
   --stitch-c: #E7A9B9;
   background-color: #F7DCE2;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Crect width='50' height='50' fill='%23F7DCE2'/%3E%3Crect x='50' width='50' height='50' fill='%23FBE6DA'/%3E%3Crect x='100' width='50' height='50' fill='%23FFF4F0'/%3E%3Crect y='50' width='50' height='50' fill='%23EFE2F3'/%3E%3Crect x='50' y='50' width='50' height='50' fill='%23E6EFDD'/%3E%3Crect x='100' y='50' width='50' height='50' fill='%23F7DCE2'/%3E%3Crect y='100' width='50' height='50' fill='%23FFF4F0'/%3E%3Crect x='50' y='100' width='50' height='50' fill='%23F7DCE2'/%3E%3Crect x='100' y='100' width='50' height='50' fill='%23FBE6DA'/%3E%3Cg stroke='%23E7A9B9' stroke-width='1' stroke-dasharray='3 3' fill='none'%3E%3Cpath d='M50 0V150M100 0V150M0 50H150M0 100H150'/%3E%3C/g%3E%3Ccircle cx='75' cy='25' r='4.5' fill='none' stroke='%23E7A9B9'/%3E%3Ccircle cx='73.5' cy='23.5' r='.9' fill='%23E7A9B9'/%3E%3Ccircle cx='76.5' cy='26.5' r='.9' fill='%23E7A9B9'/%3E%3Cpath d='M118 77a3 3 0 1 1 0 .1zm3 0h9m-3 0v3m3-3v2' fill='none' stroke='%23D9B36A' stroke-width='1.2'/%3E%3Cpath d='M25 121l1.6 3.4 3.6.3-2.8 2.4.9 3.6-3.3-2-3.3 2 .9-3.6-2.8-2.4 3.6-.3z' fill='%23F0D48A'/%3E%3Cpath d='M75 128c-3-2-5-4-5-6a2.5 2.5 0 0 1 5-1 2.5 2.5 0 0 1 5 1c0 2-2 4-5 6z' fill='%23EFA3B8'/%3E%3C/svg%3E");
-  background-size: 15rem 15rem;
+  background-image: url("art/cloths/trinket-quilt.webp"); background-size: cover; background-position: center;
 }
 .c-mistveil, [data-cloth='mistveil'] .cloth {
   --stitch-c: #C8C4D6;
   background-color: #EEDDEE;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-opacity='.75' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M10 30c10-12 26-12 30 0s20 14 30 2'/%3E%3Cpath d='M60 90c8-10 22-10 26 0s18 12 26 0'/%3E%3Cpath d='M20 100c4-6 12-6 14 0'/%3E%3C/g%3E%3Cg fill='none' stroke='%23C8C4D6' stroke-opacity='.8' stroke-width='.8' stroke-linecap='round'%3E%3Cpath d='M70 20c6-6 14-4 14 2s-8 8-10 2'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 12rem 12rem;
+  background-image: url("art/cloths/mistveil.webp"); background-size: cover; background-position: center;
 }
 .c-sunrise-garden, [data-cloth='sunrise-garden'] .cloth {
   --stitch-c: #F3B49A;
   background-color: #FCDDE2;
   box-shadow: inset 0 0 0 .7rem #FBD6BC, inset 0 0 1.6rem rgba(199, 64, 110, .1);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M18 24c0-4 3-6 6-4' fill='none' stroke='%237FAE77' stroke-width='1.4' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='24' r='3' fill='%23E8789A'/%3E%3Ccircle cx='18' cy='24' r='1.6' fill='%23F2A7BC'/%3E%3Cpath d='M48 52c0-3 2-5 5-3' fill='none' stroke='%237FAE77' stroke-width='1.2' stroke-linecap='round'/%3E%3Ccircle cx='48' cy='52' r='2.4' fill='%23F2A7BC'/%3E%3C/svg%3E");
-  background-size: 6rem 6rem;
+  background-image: url("art/cloths/sunrise-garden.webp"); background-size: cover; background-position: center;
 }

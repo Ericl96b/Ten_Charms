@@ -10,7 +10,7 @@ import type { Action, Card, GameEvent, GameState, LaidGroup } from '../../engine
 import { applyEvents, finishMatch, type MatchSummary } from '../../meta/progress.ts';
 import type { SavedMatch } from '../../meta/save.ts';
 import { app, persist, show } from '../app.ts';
-import { backEl, candleSvg, cardEl, garlandSvg, icon, portraitEl, setExpression, teacupSvg, type Expression } from '../art.ts';
+import { backEl, candleSvg, cardEl, garlandSvg, icon, portraitEl, preloadWinArt, setExpression, teacupSvg, type Expression } from '../art.ts';
 import { setTension, sfx } from '../audio/audio.ts';
 import { clear, h, rectOf, wait } from '../dom.ts';
 import { SPRING, animate, burst, center, finishAll, fx, motion, pause, rollNumber, setFxLayer, setRate } from '../fx/motion.ts';
@@ -97,6 +97,7 @@ export class Table {
 
   mount(): HTMLElement {
     const m = this.match;
+    preloadWinArt();
     const opponents = m.lineup.length;
     this.root = h('div.screen.table-screen', {
       'data-screen': 'table', 'data-cloth': m.boss ? 'midnight-garden' : m.cloth, 'data-back': m.back,

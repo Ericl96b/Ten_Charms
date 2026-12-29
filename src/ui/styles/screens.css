@@ -105,7 +105,6 @@
 .tick { position: absolute; top: .5rem; right: .5rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--gold); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
 .preview-large { display: flex; align-items: center; justify-content: center; min-height: 20rem; margin-bottom: 1.2rem; }
 .preview-large .card { width: 12rem; height: 18rem; border-radius: 1.6rem; }
-.preview-large .card .medal { transform: scale(1.5); }
 .preview-large .swatch { width: 24rem; height: 16rem; }
 .charm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .charm-item { background: var(--panel); border: .15rem solid var(--panel-border); border-radius: 1.6rem; padding: .9rem; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .3rem; opacity: .75; }
