@@ -468,7 +468,18 @@ test('glade: both paths lead through the Old Stones to the boss, and the fog lif
   await expect(page.locator('.fog')).toHaveCount(1);
 
   // The boss: a win lifts the fog, the scene plays once, and replays stay clear.
+  // One known deal: when a random one opens with a Skip, her first turn is skipped and Thornproof can't be earned.
+  await page.evaluate(() => {
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = ((bytes: Uint8Array) => {
+      if (bytes.length !== 16) return real(bytes);
+      crypto.getRandomValues = real;
+      (window as any).__dealt = true;
+      return bytes.fill(0x07);
+    }) as typeof crypto.getRandomValues;
+  });
   const boss = await playGlade(page, 'g3', 40);
+  expect(await page.evaluate(() => (window as any).__dealt)).toBe(true);
   expect(boss.unlocks).toBeGreaterThanOrEqual(2);
   await expect(page.locator('[data-testid="lift-banner"]')).toContainText('The fog has lifted!');
   await expect(page.locator('[data-testid="lift-banner"]')).toContainText('Card counts are now visible across the Glade.');
