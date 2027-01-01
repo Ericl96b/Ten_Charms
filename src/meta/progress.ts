@@ -4,14 +4,16 @@ import { isMoonlitFamily, matchPhases } from '../engine/phases.ts';
 import type { GameEvent, GameState } from '../engine/types.ts';
 import type { BotId } from '../bots/profiles.ts';
 import type { MatchTracker, SaveData, SavedMatch } from './save.ts';
+import { clearsFloor, placeOf, settleFloor, type FloorReport } from './ascent.ts';
 import { floorResult, type FloorOutcome } from './tower.ts';
 
 export function totalStars(save: SaveData): number {
   return save.campaign.stars.reduce((a, b) => a + b, 0);
 }
 
-export function meets(save: SaveData, req: Requirement): boolean {
+export function meets(save: SaveData, req: Requirement, id = ''): boolean {
   if (req.kind === 'default') return true;
+  if (req.kind === 'stall') return save.ascent?.bought.includes(id) ?? false;
   if (req.kind === 'stars') return totalStars(save) >= req.stars;
   if (req.kind === 'glade') return gladeWon(save, req.stop);
   if (req.kind === 'gladeStars') return gladeStars(save) >= req.stars;
@@ -116,11 +118,11 @@ export function covePlayStop(save: SaveData): CoveStopId | null {
 
 export function isUnlocked(save: SaveData, id: string): boolean {
   const u = UNLOCKABLES.find((x) => x.id === id);
-  return !!u && meets(save, u.req);
+  return !!u && meets(save, u.req, u.id);
 }
 
 export function unlockedSet(save: SaveData): Set<string> {
-  return new Set(UNLOCKABLES.filter((u) => meets(save, u.req)).map((u) => u.id));
+  return new Set(UNLOCKABLES.filter((u) => meets(save, u.req, u.id)).map((u) => u.id));
 }
 
 /** The first stop not yet won; the last stop once everything is won. */
@@ -171,11 +173,12 @@ function scratchStats(): SaveData['stats'] {
 
 /**
  * Updates stats, trackers and Charms for a batch of engine events.
- * Returns the Charms earned, for the toast. A Tower floor counts toward no existing stat, earns only the Charms in
- * TOWER_CHARMS, and adds her completed phases to the climb's run.
+ * Returns the Charms earned, for the toast. A floor of either Tower counts toward no existing stat, earns only the Charms in
+ * TOWER_CHARMS. The classic Tower adds her completed phases to the climb's run here; the new one does when it settles.
  */
 export function applyEvents(save: SaveData, match: SavedMatch, events: readonly GameEvent[]): CharmId[] {
-  const tower = match.mode.kind === 'tower';
+  const classic = match.mode.kind === 'tower';
+  const tower = classic || match.mode.kind === 'ascent';
   const earned: CharmId[] = [];
   const stats = tower ? scratchStats() : save.stats;
   const award = (s: SaveData, id: CharmId, out: CharmId[]) => { if (!tower || TOWER_CHARMS.includes(id)) awardOnce(s, id, out); };
@@ -224,7 +227,7 @@ export function applyEvents(save: SaveData, match: SavedMatch, events: readonly 
         if (phase !== null) t.attempts[phase] = (t.attempts[phase] ?? 0) + 1;
         if (r.advanced[0]) {
           stats.phases++;
-          if (tower && save.tower.climb) save.tower.climb.run.phasesCompleted++;
+          if (classic && save.tower.climb) save.tower.climb.run.phasesCompleted++;
           t.failStreak = 0;
           if (r.points[0] === 0) award(save, 'perfect-teatime', earned);
           if (phase === 8 && t.attempts[8] === 1) award(save, 'rainbow', earned);
@@ -264,6 +267,8 @@ export type MatchSummary = {
   liftedFog: boolean;
   /** A Tower floor's result for the climb. Missing for every other match. */
   tower?: FloorOutcome;
+  /** The same for a floor of the new Tower. */
+  ascent?: FloorReport;
 };
 
 /** Players in finishing order: winners, then most phases, then lowest score. */
@@ -286,6 +291,15 @@ export function finishMatch(save: SaveData, match: SavedMatch, forfeit = false):
     // No stars, no stats, no per-match Charm: only the climb moves. A shared win she is part of wins the floor.
     const tower = floorResult(save, humanWon);
     return { humanWon, stars: 0, rounds, standings: standings(game), newUnlocks: [], newCharms: [], firstBossWin: false, liftedFog: false, tower };
+  }
+  if (match.mode.kind === 'ascent') {
+    const guardianSeat = game.rules?.crownSeat ?? null;
+    const ascent = settleFloor(save, {
+      cleared: !forfeit && clearsFloor(game, guardianSeat),
+      place: forfeit ? game.players.length : placeOf(game),
+      phases: game.players[0].completed.length,
+    });
+    return { humanWon, stars: 0, rounds, standings: standings(game), newUnlocks: [], newCharms: [], firstBossWin: false, liftedFog: false, ascent };
   }
   const { stats } = save;
   const newCharms: CharmId[] = [];

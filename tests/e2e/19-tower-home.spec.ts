@@ -276,9 +276,12 @@ test('tower: the Stats section and the How to Play section, in their exact words
   await towerSave(page, { lunaria: false });
   await tap(page, '[data-testid="nav-stats"]');
   await expect(page.locator('[data-testid="tower-stats"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="ascent-stats"]')).toHaveCount(0);
   await towerSave(page, { tower: { best: 0, history: [], totals: { climbs: 0, floorsCleared: 0, guardiansBeaten: 0 } } });
   await tap(page, '[data-testid="nav-stats"]');
-  await expect(page.locator('[data-testid="tower-stats"] h2')).toHaveText('The Tower');
+  await expect(page.locator('[data-testid="ascent-stats"] h2')).toHaveText('The Tower');
+  await expect(page.locator('[data-testid="no-ascents"]')).toHaveText('No climbs yet');
+  await expect(page.locator('[data-testid="tower-stats"] h2')).toHaveText('The Secret Stair');
   await expect(page.locator('[data-testid="no-climbs"]')).toHaveText('No climbs yet');
   const history = Array.from({ length: 14 }, (_, i) => ({ floor: 30 - i, endedAt: Date.UTC(2026, 10, 1 + i, 12), newBest: i === 13 }));
   await towerSave(page, { tower: { best: 30, history: history.slice().reverse(), totals: { climbs: 14, floorsCleared: 290, guardiansBeaten: 25 } } });
@@ -301,7 +304,7 @@ test('tower: the Stats section and the How to Play section, in their exact words
   await tap(page, '[data-testid="menu"]');
   await page.locator('.menu-list button', { hasText: 'How to Play' }).click();
   const how = page.locator('[data-testid="tower-howto"]');
-  await expect(how.locator('h2')).toHaveText('The Tower');
+  await expect(how.locator('h2')).toHaveText('The Secret Stair');
   await expect(how.locator('p')).toHaveText([
     'Climb as high as you can. Each floor is a short match of three phases, drawn at random from every phase in the game and played easiest first. Win the match to climb to the next floor.',
     'You start each climb with three hearts. Lose a floor and you lose a heart, then try that floor again with new phases. When your last heart is gone, the climb ends.',
@@ -310,4 +313,8 @@ test('tower: the Stats section and the How to Play section, in their exact words
   ]);
   const order = await page.evaluate(() => [...document.querySelectorAll('.howto .how-sec h2')].map((h) => h.textContent));
   expect(order.indexOf('The Tower')).toBe(order.indexOf('Moonlit Phases') + 1);
+  expect(order.indexOf('The Secret Stair')).toBe(order.indexOf('The Tower') + 1);
+  const now = page.locator('[data-testid="ascent-howto"]');
+  await expect(now.locator('.how-list b')).toHaveText(['Wild Swap', 'Flower of the Round', 'Market Stall', 'Parting Gift', 'Reverse', 'Twin', 'Seedling', 'Magpie']);
+  await expect(now).toContainText('Against one, win the match. Against more, finish in the top two.');
 });

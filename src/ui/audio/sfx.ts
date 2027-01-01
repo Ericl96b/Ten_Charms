@@ -6,6 +6,8 @@ export const SOUND_IDS = [
   'fogLift', 'thornBlock', 'wispPuff', 'pageTurn',
   // The Tower (TOWER_SPEC.md §9.9).
   'towerDeal', 'towerFlip', 'liftRatchet', 'liftBell', 'cloudSwell', 'tierFlourish', 'heartCrack', 'heartBack', 'newBest', 'fairyTwinkle',
+  // The new Tower's rules, cards and rewards.
+  'swap', 'stallPick', 'flowerOpen', 'turnRound', 'magpie', 'grow', 'petal', 'medallion', 'bigWave',
 ] as const;
 
 export type SoundId = (typeof SOUND_IDS)[number];
@@ -175,4 +177,19 @@ export const SYNTH: Record<SoundId, Synth> = {
   // A short celebratory fanfare for a new best, and a soft twinkle as the fairy lights climb.
   newBest(c, o, t, p) { [NOTE.G5, NOTE.C6, NOTE.E6, NOTE.G6].forEach((f, i) => bell(c, o, t + i * 0.12, f * p, 0.6, 0.15)); tone(c, o, t + 0.48, NOTE.C5 * p, 0.7, 0.1, 'triangle'); return 1.2; },
   fairyTwinkle(c, o, t, p) { for (let i = 0; i < 5; i++) bell(c, o, t + i * 0.13, (NOTE.E6 + i * 90) * p, 0.25, 0.05); return 0.8; },
+  // Two cards passing each other, and a small bright answer.
+  swap(c, o, t, p) { swish(c, o, t, 2600 * p, 0.1, 0.11, 1, 1.7); swish(c, o, t + 0.07, 1700 * p, 0.11, 0.1, 1, 0.6); bell(c, o, t + 0.16, NOTE.G5 * p, 0.35, 0.12); bell(c, o, t + 0.24, NOTE.C6 * p, 0.45, 0.12); return 0.7; },
+  // A card lifted off a wooden counter.
+  stallPick(c, o, t, p) { tone(c, o, t, 420 * p, 0.05, 0.13, 'triangle'); swish(c, o, t + 0.04, 2300 * p, 0.12, 0.12, 0.9, 1.6); return 0.2; },
+  // The flower of the round opening.
+  flowerOpen(c, o, t, p) { swish(c, o, t, 1500 * p, 0.5, 0.05, 0.8, 2.6); [NOTE.E5, NOTE.G5, NOTE.B5, NOTE.E6].forEach((f, i) => tone(c, o, t + 0.08 + i * 0.07, f * p, 0.5, 0.08)); return 0.85; },
+  // Play turning round: a swoop up and back.
+  turnRound(c, o, t, p) { slide(c, o, t, 330 * p, 720 * p, 0.17, 0.12); slide(c, o, t + 0.17, 720 * p, 390 * p, 0.2, 0.1); swish(c, o, t, 1300 * p, 0.34, 0.08, 0.8, 1.8); return 0.42; },
+  // Two cheeky chirps and a flutter.
+  magpie(c, o, t, p) { slide(c, o, t, 1500 * p, 2300 * p, 0.06, 0.1, 'triangle'); slide(c, o, t + 0.09, 1800 * p, 2700 * p, 0.07, 0.1, 'triangle'); for (let i = 0; i < 4; i++) swish(c, o, t + 0.18 + i * 0.05, 1900 * p, 0.035, 0.08, 1.2); return 0.42; },
+  grow(c, o, t, p) { slide(c, o, t, 520 * p, 880 * p, 0.14, 0.1); tone(c, o, t + 0.12, NOTE.E6 * p, 0.2, 0.05); return 0.35; },
+  petal(c, o, t, p) { tone(c, o, t, NOTE.E6 * p, 0.12, 0.07); tone(c, o, t + 0.03, NOTE.G6 * p, 0.16, 0.05); return 0.2; },
+  medallion(c, o, t, p) { [NOTE.G5, NOTE.C6, NOTE.E6].forEach((f, i) => bell(c, o, t + i * 0.06, f * p, 0.7, 0.13)); return 0.85; },
+  // Marisol's wave: a long swell, the break, and the wash running back.
+  bigWave(c, o, t, p) { swish(c, o, t, 260 * p, 1.1, 0.2, 0.5, 4); swish(c, o, t + 0.95, 1300 * p, 1.3, 0.24, 0.4, 0.35); swish(c, o, t + 1.9, 2600 * p, 1.3, 0.07, 0.6, 0.6); tone(c, o, t + 0.9, 58 * p, 0.8, 0.2); return 3.3; },
 };

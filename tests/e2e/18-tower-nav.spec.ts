@@ -60,7 +60,7 @@ test('tower: once Lunaria is beaten the signpost opens the Crossroads, and the a
   await expect(page.locator('[data-testid="tower-card"]')).toContainText('SIDE QUEST');
   await expect(page.locator('[data-testid="tower-card"]')).toContainText('The Tower');
   await expect(page.locator('[data-testid="tower-best"]')).toHaveText('No climbs yet');
-  await expect(page.locator('[data-testid="tower-enter"]')).toHaveText('Enter');
+  await expect(page.locator('[data-testid="ascent-enter"]')).toHaveText('Enter');
   await page.reload();
   await page.waitForSelector('[data-testid="splash"]', { state: 'detached', timeout: 15_000 });
   await page.waitForSelector('[data-map="crossroads"]');
@@ -73,9 +73,13 @@ test('tower: once Lunaria is beaten the signpost opens the Crossroads, and the a
 
 test('tower: the Crossroads card shows her best floor', async ({ page }) => {
   await openApp(page);
+  // The card is the new Tower's. The classic one's best floor is up the Secret Stair.
   await towerSave(page, { place: 'crossroads', tower: { best: 142 } });
   await page.waitForSelector('[data-map="crossroads"]');
-  await expect(page.locator('[data-testid="tower-best"]')).toHaveText('Best floor 142');
+  await expect(page.locator('[data-testid="tower-best"]')).toHaveText('No climbs yet');
+  await page.evaluate(() => (window as any).__TC__.ascentSet({ progress: { best: 57 } }));
+  await towerSave(page, { place: 'crossroads', tower: { best: 142 } });
+  await expect(page.locator('[data-testid="tower-best"]')).toHaveText('Best floor 57');
 });
 
 test('tower: the gate and the sign open Mermaid Cove; the Tower card and the tower both open Tower home', async ({ page }) => {
@@ -91,12 +95,19 @@ test('tower: the gate and the sign open Mermaid Cove; the Tower card and the tow
     await page.waitForSelector('[data-map="crossroads"]');
     await settled(page);
   }
-  await tap(page, '[data-testid="tower-enter"]');
-  await page.waitForSelector('[data-screen="tower"]');
-  await tap(page, '[data-testid="tower-back"]');
+  await tap(page, '[data-testid="ascent-enter"]');
+  await page.waitForSelector('[data-screen="ascent-home"]');
+  await tap(page, '[data-testid="ascent-back"]');
   await page.waitForSelector('[data-map="crossroads"]');
   await settled(page);
   await page.locator('[data-testid="xr-tower"]').click();
+  await page.waitForSelector('[data-screen="ascent-home"]');
+  await settled(page);
+  await expect(page.locator('[data-testid="nav-journey"]')).toHaveAttribute('aria-current', 'page');
+  await tap(page, '[data-testid="ascent-back"]');
+  await page.waitForSelector('[data-map="crossroads"]');
+  await settled(page);
+  await page.locator('[data-testid="tower-enter"]').click();
   await page.waitForSelector('[data-screen="tower"]');
   await settled(page);
   await expect(page.locator('[data-testid="nav-journey"]')).toHaveAttribute('aria-current', 'page');
@@ -120,7 +131,7 @@ test('tower: the Crossroads fits without scrolling, and nothing covers the gate,
   const vp = page.viewportSize()!;
   expect(img.y + img.height).toBeLessThanOrEqual(vp.height + 1);
   const covers = [await box(page, '[data-testid="tower-card"]'), await box(page, '[data-testid="xr-plate"]'), await box(page, '[data-testid="map-top"]')];
-  for (const mark of ['xr-gate', 'xr-sign', 'xr-signpost', 'xr-tower']) {
+  for (const mark of ['xr-gate', 'xr-sign', 'xr-signpost', 'xr-tower', 'tower-enter']) {
     const m = await box(page, `[data-testid="${mark}"]`);
     for (const c of covers) expect(overlap(c, m), `${mark} covered`).toBe(false);
   }

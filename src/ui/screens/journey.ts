@@ -2,10 +2,11 @@
 import type { BotId } from '../../bots/profiles.ts';
 import { BOTS, COVE_STOPS, GLADE_STOPS, LINES, STOPS, TYPE_LABEL, UNLOCKABLES, gladeStop, type GladeStopId } from '../../content.ts';
 import { createGame } from '../../engine/game.ts';
-import { PHASES } from '../../engine/phases.ts';
+import { PHASES, phaseFor } from '../../engine/phases.ts';
 import type { GameEvent, MatchRules, Variant } from '../../engine/types.ts';
 import { coveOpen, crossroadsOpen, currentStop, gladeFogged, gladeOpen, gladeStars, isUnlocked, newTracker, stopOpen, totalStars } from '../../meta/progress.ts';
 import type { MatchMode, SavedMatch } from '../../meta/save.ts';
+import type { GuardianId } from '../../meta/ascent-data.ts';
 import { app, persist, show } from '../app.ts';
 import { coveMap } from './cove.ts';
 import { icon, portraitEl, warmTableArt } from '../art.ts';
@@ -14,6 +15,7 @@ import { h, wait } from '../dom.ts';
 import { SOFT, SPRING, animate, fx, motion, setFxLayer } from '../fx/motion.ts';
 import { closeAllSheets, openSheet, tooltip } from '../overlays.ts';
 import { matchResumed, matchStarted } from '../playlog.ts';
+import { guardianEntrance } from '../ascent/entrance.ts';
 import { bossIntro, lunariaIntro, marisolIntro } from '../table/boss.ts';
 import { Table } from '../table/table.ts';
 import { collectionScreen } from './collection.ts';
@@ -470,6 +472,12 @@ export function towerGuardian(match: SavedMatch): 'nightshade' | 'lunaria' | nul
   return Math.ceil(match.mode.floor / 10) % 2 === 1 ? 'nightshade' : 'lunaria';
 }
 
+/** The Guardian at one of the new Tower's tables, by who wears the crown there, or null for any other table. */
+export function ascentGuardian(match: SavedMatch): GuardianId | null {
+  const seat = match.game.rules?.crownSeat;
+  return match.mode.kind === 'ascent' && seat !== undefined ? match.lineup[seat - 1] as GuardianId : null;
+}
+
 /** The music for a table. A Tower Guardian floor plays that boss's music; every other floor her chosen music. */
 export function tableMusic(match: SavedMatch): MusicId {
   if (match.boss) return 'boss';
@@ -477,6 +485,8 @@ export function tableMusic(match: SavedMatch): MusicId {
   if (isMarisolBoss(match)) return 'marisol';
   const g = towerGuardian(match);
   if (g) return g === 'nightshade' ? 'boss' : 'lunaria';
+  const host = ascentGuardian(match);
+  if (host) return host === 'lunaria' || host === 'marisol' ? host : 'boss';
   return equippedMusic(app.save.equipped.music);
 }
 
@@ -547,7 +557,7 @@ export function startFromMode(mode: MatchMode, lineup: BotId[], variant: Variant
   };
   if (__DEV__ && botSeed) match.botSeed = botSeed;
   const phase = state.players[0].phase;
-  match.ui.slots = phase === null ? [] : PHASES[phase].map(() => []);
+  match.ui.slots = phase === null ? [] : PHASES[phaseFor(state.rules, 0, phase)].map(() => []);
   app.save.match = match;
   persist();
   matchStarted(match);
@@ -557,7 +567,8 @@ export function startFromMode(mode: MatchMode, lineup: BotId[], variant: Variant
 async function openTable(match: SavedMatch, events: GameEvent[]): Promise<void> {
   const table = new Table(match, true);
   const guardian = towerGuardian(match);
-  const intro = match.boss || isLunariaBoss(match) || isMarisolBoss(match) || guardian !== null;
+  const host = ascentGuardian(match);
+  const intro = match.boss || isLunariaBoss(match) || isMarisolBoss(match) || guardian !== null || host !== null;
   const root = table.mount();
   show(root, intro ? null : tableMusic(match));
   setFxLayer(table.fxEl);
@@ -570,6 +581,7 @@ async function openTable(match: SavedMatch, events: GameEvent[]): Promise<void> 
     if (guardian === 'nightshade') await bossIntro(root, card);
     else await lunariaIntro(table, LINES.lunaria.introLifted!, card.fogged, card);
   }
+  if (host && match.mode.kind === 'ascent') await guardianEntrance(table, host, match.mode.floor);
   table.start(events);
 }
 

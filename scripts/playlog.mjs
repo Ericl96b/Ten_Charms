@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BOTS, COVE_STOPS, GLADE_STOPS, STOPS } from '../src/content.ts';
 import { phaseText } from '../src/engine/phases.ts';
+import { MEDALLIONS, RULE_SETS } from '../src/meta/ascent-data.ts';
 import { CODE, UUID, checkNote } from '../src/meta/playnote.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -131,6 +132,8 @@ const matchRow = (key, ms) => {
   return [key, ms.length, `${Math.round((100 * ms.filter(won).length) / ms.length)}%`, ms.filter((m) => m.result === 'forfeit').length, fixed(mean(full.map((m) => m.rounds))), fixed(mean(full.map((m) => m.minutes)))];
 };
 const MATCH_HEAD = ['', 'Matches', 'Won', 'Forfeits', 'Rounds', 'Minutes'];
+const clearRow = (key, ms) => matchRow(key, ms).with(2, `${Math.round((100 * ms.filter((m) => m.ascent.cleared).length) / ms.length)}%`);
+const CLEAR_HEAD = MATCH_HEAD.with(2, 'Cleared');
 
 /** One group's figures. The number of matches or rounds stands beside every one. */
 export function summarize(notes) {
@@ -140,18 +143,27 @@ export function summarize(notes) {
   for (const n of notes) if (n.kind === 'progress' && (latest.get(n.player)?.at ?? 0) <= n.at) latest.set(n.player, n);
   const maps = matches.filter((m) => m.stop !== null);
   const tower = matches.filter((m) => m.tower);
+  const ascent = matches.filter((m) => m.ascent);
   const out = [`${matches.length} matches and ${climbs.length} climbs, from ${new Set(notes.map((n) => n.player)).size} player(s)`];
 
   for (const p of latest.values()) {
     const s = p.stats;
-    out.push(`\nWhen ${p.code} began sharing (${new Date(p.at).toISOString().slice(0, 10)}): ${s.played} matches played, ${s.won} won; best Tower floor ${p.tower.best}, ${p.tower.climbs} climbs`);
-    if (p.tower.history.length) out.push(`  Last ${p.tower.history.length} climbs ended on floors ${p.tower.history.map(([f]) => f).join(', ')} (newest first)`);
+    out.push(`\nWhen ${p.code} began sharing (${new Date(p.at).toISOString().slice(0, 10)}): ${s.played} matches played, ${s.won} won; best Secret Stair floor ${p.tower.best}, ${p.tower.climbs} climbs${p.ascent ? `; best Tower floor ${p.ascent.best}, ${p.ascent.climbs} climbs, ${p.ascent.petals} petals` : ''}`);
+    if (p.tower.history.length) out.push(`  Last ${p.tower.history.length} Secret Stair climbs ended on floors ${p.tower.history.map(([f]) => f).join(', ')} (newest first)`);
+    if (p.ascent?.history.length) out.push(`  Last ${p.ascent.history.length} Tower climbs ended on floors ${p.ascent.history.map(([f]) => f).join(', ')} (newest first)`);
   }
   out.push(table('By stop', MATCH_HEAD, [...PLACES].map(([k, title]) => [title, maps.filter((m) => `${m.mode} ${m.stop}` === k)]).filter(([, ms]) => ms.length).map(([t, ms]) => matchRow(t, ms))));
   out.push(table('Free Play, by variant', MATCH_HEAD, [...groupBy(matches.filter((m) => m.mode === 'free'), (m) => m.variant)].map(([k, ms]) => matchRow(k, ms))));
-  out.push(table('Tower, by floor', MATCH_HEAD, [...groupBy(tower, (m) => m.tower.floor)].sort((a, b) => a[0] - b[0]).map(([k, ms]) => matchRow(`Floor ${k}`, ms))));
-  out.push(table('Tower, by Guardian', MATCH_HEAD, [...groupBy(tower.filter((m) => m.tower.guardian), (m) => m.tower.guardian)].map(([k, ms]) => matchRow(botName(k), ms))));
-  out.push(table('Where climbs end', ['', 'Climbs', 'Hearts ran out', 'Ended by choice', 'Minutes'], [...groupBy(climbs, (c) => c.floor)].sort((a, b) => a[0] - b[0]).map(([k, cs]) => [
+  out.push(table('Secret Stair, by floor', MATCH_HEAD, [...groupBy(tower, (m) => m.tower.floor)].sort((a, b) => a[0] - b[0]).map(([k, ms]) => matchRow(`Floor ${k}`, ms))));
+  out.push(table('Secret Stair, by Guardian', MATCH_HEAD, [...groupBy(tower.filter((m) => m.tower.guardian), (m) => m.tower.guardian)].map(([k, ms]) => matchRow(botName(k), ms))));
+  // Second place can clear a floor of the new Tower, so these count floors cleared, not matches won.
+  const floors = (title, groups) => out.push(table(title, CLEAR_HEAD, groups.map(([k, ms]) => clearRow(k, ms))));
+  floors('Tower, by floor', [...groupBy(ascent, (m) => m.ascent.floor)].sort((a, b) => a[0] - b[0]).map(([k, ms]) => [`Floor ${k}`, ms]));
+  floors('Tower, by rule', [...groupBy(ascent, (m) => RULE_SETS[m.ascent.rule]?.name ?? m.ascent.rule)]);
+  floors('Tower, by Guardian', [...groupBy(ascent.filter((m) => m.ascent.guardian), (m) => botName(m.ascent.guardian))]);
+  floors('Tower, by opponents', [...groupBy(ascent, (m) => m.opponents.length)].sort((a, b) => a[0] - b[0]).map(([k, ms]) => [`Against ${k}`, ms]));
+  floors('Tower, by medallion carried', [...groupBy(ascent.flatMap((m) => m.ascent.medallions.map((id) => ({ id, m }))), (x) => x.id)].map(([k, xs]) => [MEDALLIONS[k]?.name ?? k, xs.map((x) => x.m)]));
+  for (const [title, ended] of [['Where Secret Stair climbs end', climbs.filter((c) => !c.ascent)], ['Where Tower climbs end', climbs.filter((c) => c.ascent)]]) out.push(table(title, ['', 'Climbs', 'Hearts ran out', 'Ended by choice', 'Minutes'], [...groupBy(ended, (c) => c.floor)].sort((a, b) => a[0] - b[0]).map(([k, cs]) => [
     `Floor ${k}`, cs.length, cs.filter((c) => c.ended === 'hearts').length, cs.filter((c) => c.ended === 'choice').length, fixed(mean(cs.filter((c) => c.complete).map((c) => c.minutes))),
   ])));
 

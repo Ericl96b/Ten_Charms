@@ -996,6 +996,162 @@
   "skipped": false
  },
  {
+  "file": "28-ascent.spec.ts",
+  "title": "12. performance: ascent: no main-thread task over 50 ms at home, in the reveal, the entrance or the stall",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a climb from Floor 1 past a Guardian, with every choice on the way",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Magpie fetches a card from the last five discards",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Reverse turns the play, and the arrow with it",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Seedling in her hand grows as her turn begins",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Twin shows both its numbers and lays down as either",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: petals buy a heart, a decoration and a card back from Sable, each once",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Flower of the Round makes one number wild, and shows it",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the last heart ends the climb, and everything earned is kept",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Market Stall sells from three cards and shuts the discards",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Parting Gift passes one card to the next player before the round",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Spectacles, Lily Pad, Shell and Carrot each work once a round from the tray",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: Wild Swap trades the exact card for a laid-down Wild, once a turn",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: with three opponents nothing overlaps, every control is a full tap, and the cards keep their room",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: a fourth medallion asks which one goes back",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: a tap skips a Guardian’s entrance, and Reduced Motion never floods the lift",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: closing the game in the middle of a floor loses nothing",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Lady Lunaria arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Marigold arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Nightshade arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Pip Wide Awake arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Professor Hoot arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Queen Marisol arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: someone new to the Tower gets no note about an old climb",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: the Secret Stair leads to the classic Tower, and says so once to someone who has climbed it",
+  "project": "android",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Tower home shows the floor, the path, the rule and the medallions",
+  "project": "android",
+  "skipped": false
+ },
+ {
   "file": "zz-coverage.spec.ts",
   "title": "11. juice coverage: every animation and sound event fired during the suite",
   "project": "android",
@@ -2000,6 +2156,162 @@
  {
   "file": "27-playlog.spec.ts",
   "title": "play notes: yes sends progress, then a whole match once, even across a reload",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "12. performance: ascent: no main-thread task over 50 ms at home, in the reveal, the entrance or the stall",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a climb from Floor 1 past a Guardian, with every choice on the way",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Magpie fetches a card from the last five discards",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Reverse turns the play, and the arrow with it",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Seedling in her hand grows as her turn begins",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Twin shows both its numbers and lays down as either",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: petals buy a heart, a decoration and a card back from Sable, each once",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Flower of the Round makes one number wild, and shows it",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the last heart ends the climb, and everything earned is kept",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Market Stall sells from three cards and shuts the discards",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Parting Gift passes one card to the next player before the round",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Spectacles, Lily Pad, Shell and Carrot each work once a round from the tray",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: Wild Swap trades the exact card for a laid-down Wild, once a turn",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: with three opponents nothing overlaps, every control is a full tap, and the cards keep their room",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: a fourth medallion asks which one goes back",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: a tap skips a Guardian’s entrance, and Reduced Motion never floods the lift",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: closing the game in the middle of a floor loses nothing",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Lady Lunaria arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Marigold arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Nightshade arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Pip Wide Awake arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Professor Hoot arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Queen Marisol arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: someone new to the Tower gets no note about an old climb",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: the Secret Stair leads to the classic Tower, and says so once to someone who has climbed it",
+  "project": "max",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Tower home shows the floor, the path, the rule and the medallions",
   "project": "max",
   "skipped": false
  },
@@ -3060,6 +3372,162 @@
   "skipped": false
  },
  {
+  "file": "28-ascent.spec.ts",
+  "title": "12. performance: ascent: no main-thread task over 50 ms at home, in the reveal, the entrance or the stall",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a climb from Floor 1 past a Guardian, with every choice on the way",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Magpie fetches a card from the last five discards",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Reverse turns the play, and the arrow with it",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Seedling in her hand grows as her turn begins",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Twin shows both its numbers and lays down as either",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: petals buy a heart, a decoration and a card back from Sable, each once",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Flower of the Round makes one number wild, and shows it",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the last heart ends the climb, and everything earned is kept",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Market Stall sells from three cards and shuts the discards",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Parting Gift passes one card to the next player before the round",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Spectacles, Lily Pad, Shell and Carrot each work once a round from the tray",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: Wild Swap trades the exact card for a laid-down Wild, once a turn",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: with three opponents nothing overlaps, every control is a full tap, and the cards keep their room",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: a fourth medallion asks which one goes back",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: a tap skips a Guardian’s entrance, and Reduced Motion never floods the lift",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: closing the game in the middle of a floor loses nothing",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Lady Lunaria arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Marigold arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Nightshade arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Pip Wide Awake arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Professor Hoot arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Queen Marisol arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: someone new to the Tower gets no note about an old climb",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: the Secret Stair leads to the classic Tower, and says so once to someone who has climbed it",
+  "project": "ref",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Tower home shows the floor, the path, the rule and the medallions",
+  "project": "ref",
+  "skipped": false
+ },
+ {
   "file": "zz-coverage.spec.ts",
   "title": "11. juice coverage: every animation and sound event fired during the suite",
   "project": "ref",
@@ -4058,6 +4526,162 @@
  {
   "file": "27-playlog.spec.ts",
   "title": "play notes: yes sends progress, then a whole match once, even across a reload",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "12. performance: ascent: no main-thread task over 50 ms at home, in the reveal, the entrance or the stall",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a climb from Floor 1 past a Guardian, with every choice on the way",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Magpie fetches a card from the last five discards",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Reverse turns the play, and the arrow with it",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Seedling in her hand grows as her turn begins",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: a Twin shows both its numbers and lays down as either",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: petals buy a heart, a decoration and a card back from Sable, each once",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Flower of the Round makes one number wild, and shows it",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the last heart ends the climb, and everything earned is kept",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Market Stall sells from three cards and shuts the discards",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Parting Gift passes one card to the next player before the round",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: the Spectacles, Lily Pad, Shell and Carrot each work once a round from the tray",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: Wild Swap trades the exact card for a laid-down Wild, once a turn",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent flow: with three opponents nothing overlaps, every control is a full tap, and the cards keep their room",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: a fourth medallion asks which one goes back",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: a tap skips a Guardian’s entrance, and Reduced Motion never floods the lift",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: closing the game in the middle of a floor loses nothing",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Lady Lunaria arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Marigold arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Nightshade arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Pip Wide Awake arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Professor Hoot arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Queen Marisol arrives in a painted scene, then the table shows the Guardian's trick",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: someone new to the Tower gets no note about an old climb",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: the Secret Stair leads to the classic Tower, and says so once to someone who has climbed it",
+  "project": "se",
+  "skipped": false
+ },
+ {
+  "file": "28-ascent.spec.ts",
+  "title": "ascent: Tower home shows the floor, the path, the rule and the medallions",
   "project": "se",
   "skipped": false
  },

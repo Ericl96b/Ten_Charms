@@ -157,8 +157,11 @@ export async function prepareRunOver(): Promise<TowerKit> {
 /** Where the cloud's drawing lies on its element, in percent of it. */
 const CLOUD: Frame = [-0.94, -2.9, 101.88, 105.81];
 
+/** What the new Tower's climb adds to the run-over screen, and where its two buttons go. */
+export type RunOverExtra = { rows: HTMLElement; again: () => void; back: () => void };
+
 /** The run-over screen: the whole tower on a cloud under the Aurora, the lights, and the climb's numbers. */
-export function runOver(end: ClimbEnd): void {
+export function runOver(end: ClimbEnd, extra?: RunOverExtra): void {
   closeAllSheets();
   void prepareRunOver().then((kit) => {
     const whole = wholeTower(kit);
@@ -192,11 +195,12 @@ export function runOver(end: ClimbEnd): void {
         stat(end.run.guardiansBeaten, 'Guardians beaten', 'stat-guardians'),
         stat(end.oldBest > 0 ? end.oldBest : '—', end.newBest ? 'Old best floor' : 'Best floor', 'stat-best'),
       ),
-      h('button.btn.primary.play', { 'data-testid': 'new-climb', html: `${icon('play')}<span>Start a new climb</span>`, onclick: () => newClimb() }),
-      h('button.btn.secondary', { 'data-testid': 'back-tower', onclick: () => void openTowerHome() }, 'Back to the Tower'),
+      extra?.rows,
+      h('button.btn.primary.play', { 'data-testid': 'new-climb', html: `${icon('play')}<span>Start a new climb</span>`, onclick: extra?.again ?? (() => newClimb()) }),
+      h('button.btn.secondary', { 'data-testid': 'back-tower', onclick: extra?.back ?? (() => void openTowerHome()) }, 'Back to the Tower'),
     );
     const life = h('div.ro-life');
-    const root = h('div.screen.runover-screen.sky-aurora', { 'data-screen': 'runover', 'data-testid': 'runover', class: end.newBest ? 'new-best' : '' },
+    const root = h('div.screen.runover-screen.sky-aurora', { 'data-screen': 'runover', 'data-testid': 'runover', class: `${end.newBest ? 'new-best' : ''}${extra ? ' with-more' : ''}` },
       h('div.ro-sky', null, pictureEl(kit, 'runover')), life, art, card,
     );
     show(root, towerMusic());

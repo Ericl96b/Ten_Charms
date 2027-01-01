@@ -1,0 +1,1468 @@
+{
+ "schema": 3,
+ "settings": {
+  "music": 0.3,
+  "sfx": 0.6,
+  "botSpeed": "brisk",
+  "animSpeed": "fast",
+  "reducedMotion": false,
+  "hints": true,
+  "confirmDiscard": false
+ },
+ "campaign": {
+  "won": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "stars": [
+   3,
+   2,
+   3,
+   1,
+   2
+  ],
+  "bestRounds": [
+   9,
+   11,
+   10,
+   14,
+   13
+  ]
+ },
+ "glade": {
+  "winOrder": [
+   "g1",
+   "a1",
+   "b1",
+   "a2",
+   "b2",
+   "g2",
+   "g3"
+  ],
+  "stars": {
+   "g1": 3,
+   "a1": 2,
+   "b1": 1,
+   "a2": 3,
+   "b2": 2,
+   "g2": 2,
+   "g3": 3
+  },
+  "bestRounds": {
+   "g1": 12,
+   "a1": 15,
+   "b1": 17,
+   "a2": 13,
+   "b2": 16,
+   "g2": 17,
+   "g3": 13
+  },
+  "fogLifted": true,
+  "revealSeen": true,
+  "liftScenePending": false,
+  "lastMap": "glade"
+ },
+ "cove": {
+  "winOrder": [],
+  "stars": {},
+  "bestRounds": {}
+ },
+ "equipped": {
+  "back": "starlight",
+  "cloth": "lavender-lace",
+  "music": "moonlight-waltz"
+ },
+ "charms": [
+  "first-bloom",
+  "wild-at-heart",
+  "clean-sweep",
+  "perfect-teatime",
+  "rainbow",
+  "garden-champion",
+  "fog-walker",
+  "both-paths",
+  "thornproof",
+  "dawnbringer",
+  "steady-hands"
+ ],
+ "stats": {
+  "played": 63,
+  "won": 34,
+  "streak": 1,
+  "bestStreak": 5,
+  "phases": 468,
+  "fewestRounds": 9,
+  "wentOut": 142,
+  "skipsPlayed": 93,
+  "timesSkipped": 85,
+  "wildsUsed": 177,
+  "perBot": {
+   "pip": {
+    "wins": 4,
+    "losses": 1
+   },
+   "marigold": {
+    "wins": 3,
+    "losses": 2
+   },
+   "briar": {
+    "wins": 5,
+    "losses": 3
+   },
+   "hoot": {
+    "wins": 3,
+    "losses": 4
+   },
+   "nightshade": {
+    "wins": 2,
+    "losses": 5
+   },
+   "lumi": {
+    "wins": 3,
+    "losses": 1
+   },
+   "mallow": {
+    "wins": 3,
+    "losses": 1
+   },
+   "velvet": {
+    "wins": 3,
+    "losses": 2
+   },
+   "fennel": {
+    "wins": 2,
+    "losses": 1
+   },
+   "sable": {
+    "wins": 2,
+    "losses": 2
+   },
+   "mossback": {
+    "wins": 2,
+    "losses": 1
+   },
+   "lunaria": {
+    "wins": 1,
+    "losses": 2
+   },
+   "shelby": {
+    "wins": 0,
+    "losses": 0
+   },
+   "otto": {
+    "wins": 0,
+    "losses": 0
+   },
+   "coral": {
+    "wins": 0,
+    "losses": 0
+   },
+   "finn": {
+    "wins": 0,
+    "losses": 0
+   },
+   "inka": {
+    "wins": 0,
+    "losses": 0
+   },
+   "barnaby": {
+    "wins": 0,
+    "losses": 0
+   },
+   "marisol": {
+    "wins": 0,
+    "losses": 0
+   }
+  }
+ },
+ "tutorial": {
+  "done": true,
+  "seen": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ]
+ },
+ "install": {
+  "dismissedAt": 1795032005344
+ },
+ "backupPrompted": true,
+ "match": {
+  "game": {
+   "version": 1,
+   "variant": "tower",
+   "playerCount": 2,
+   "matchSeed": "33333333333333333333333333a166e4",
+   "round": 3,
+   "roundSeed": "23ffe668656bd30758c4adf8fef02b1a",
+   "reshuffles": 0,
+   "dealer": 1,
+   "current": 0,
+   "stage": "draw",
+   "players": [
+    {
+     "hand": [
+      {
+       "id": 76,
+       "kind": "num",
+       "num": 5,
+       "suit": "moonstone"
+      },
+      {
+       "id": 107,
+       "kind": "skip"
+      },
+      {
+       "id": 77,
+       "kind": "num",
+       "num": 6,
+       "suit": "moonstone"
+      },
+      {
+       "id": 99,
+       "kind": "wild"
+      },
+      {
+       "id": 56,
+       "kind": "num",
+       "num": 9,
+       "suit": "rose"
+      },
+      {
+       "id": 82,
+       "kind": "num",
+       "num": 11,
+       "suit": "moonstone"
+      },
+      {
+       "id": 38,
+       "kind": "num",
+       "num": 3,
+       "suit": "honey"
+      },
+      {
+       "id": 20,
+       "kind": "num",
+       "num": 9,
+       "suit": "moss"
+      },
+      {
+       "id": 91,
+       "kind": "num",
+       "num": 8,
+       "suit": "honey"
+      },
+      {
+       "id": 88,
+       "kind": "num",
+       "num": 5,
+       "suit": "honey"
+      }
+     ],
+     "phase": 5,
+     "completed": [
+      21
+     ],
+     "laidDown": false,
+     "pendingSkip": false,
+     "score": 70,
+     "dealt": [
+      {
+       "id": 76,
+       "kind": "num",
+       "num": 5,
+       "suit": "moonstone"
+      },
+      {
+       "id": 107,
+       "kind": "skip"
+      },
+      {
+       "id": 77,
+       "kind": "num",
+       "num": 6,
+       "suit": "moonstone"
+      },
+      {
+       "id": 99,
+       "kind": "wild"
+      },
+      {
+       "id": 56,
+       "kind": "num",
+       "num": 9,
+       "suit": "rose"
+      },
+      {
+       "id": 82,
+       "kind": "num",
+       "num": 11,
+       "suit": "moonstone"
+      },
+      {
+       "id": 38,
+       "kind": "num",
+       "num": 3,
+       "suit": "honey"
+      },
+      {
+       "id": 20,
+       "kind": "num",
+       "num": 9,
+       "suit": "moss"
+      },
+      {
+       "id": 91,
+       "kind": "num",
+       "num": 8,
+       "suit": "honey"
+      },
+      {
+       "id": 88,
+       "kind": "num",
+       "num": 5,
+       "suit": "honey"
+      }
+     ],
+     "turns": 1
+    },
+    {
+     "hand": [
+      {
+       "id": 94,
+       "kind": "num",
+       "num": 11,
+       "suit": "honey"
+      },
+      {
+       "id": 34,
+       "kind": "num",
+       "num": 11,
+       "suit": "moonstone"
+      },
+      {
+       "id": 25,
+       "kind": "num",
+       "num": 2,
+       "suit": "moonstone"
+      },
+      {
+       "id": 48,
+       "kind": "num",
+       "num": 1,
+       "suit": "rose"
+      },
+      {
+       "id": 19,
+       "kind": "num",
+       "num": 8,
+       "suit": "moss"
+      },
+      {
+       "id": 101,
+       "kind": "wild"
+      },
+      {
+       "id": 1,
+       "kind": "num",
+       "num": 2,
+       "suit": "rose"
+      },
+      {
+       "id": 73,
+       "kind": "num",
+       "num": 2,
+       "suit": "moonstone"
+      },
+      {
+       "id": 67,
+       "kind": "num",
+       "num": 8,
+       "suit": "moss"
+      },
+      {
+       "id": 11,
+       "kind": "num",
+       "num": 12,
+       "suit": "rose"
+      }
+     ],
+     "phase": 3,
+     "completed": [
+      21,
+      5
+     ],
+     "laidDown": false,
+     "pendingSkip": false,
+     "score": 10,
+     "dealt": [
+      {
+       "id": 94,
+       "kind": "num",
+       "num": 11,
+       "suit": "honey"
+      },
+      {
+       "id": 34,
+       "kind": "num",
+       "num": 11,
+       "suit": "moonstone"
+      },
+      {
+       "id": 25,
+       "kind": "num",
+       "num": 2,
+       "suit": "moonstone"
+      },
+      {
+       "id": 47,
+       "kind": "num",
+       "num": 12,
+       "suit": "honey"
+      },
+      {
+       "id": 48,
+       "kind": "num",
+       "num": 1,
+       "suit": "rose"
+      },
+      {
+       "id": 19,
+       "kind": "num",
+       "num": 8,
+       "suit": "moss"
+      },
+      {
+       "id": 101,
+       "kind": "wild"
+      },
+      {
+       "id": 1,
+       "kind": "num",
+       "num": 2,
+       "suit": "rose"
+      },
+      {
+       "id": 73,
+       "kind": "num",
+       "num": 2,
+       "suit": "moonstone"
+      },
+      {
+       "id": 67,
+       "kind": "num",
+       "num": 8,
+       "suit": "moss"
+      }
+     ],
+     "turns": 1
+    }
+   ],
+   "drawPile": [
+    {
+     "id": 12,
+     "kind": "num",
+     "num": 1,
+     "suit": "moss"
+    },
+    {
+     "id": 64,
+     "kind": "num",
+     "num": 5,
+     "suit": "moss"
+    },
+    {
+     "id": 84,
+     "kind": "num",
+     "num": 1,
+     "suit": "honey"
+    },
+    {
+     "id": 14,
+     "kind": "num",
+     "num": 3,
+     "suit": "moss"
+    },
+    {
+     "id": 33,
+     "kind": "num",
+     "num": 10,
+     "suit": "moonstone"
+    },
+    {
+     "id": 95,
+     "kind": "num",
+     "num": 12,
+     "suit": "honey"
+    },
+    {
+     "id": 83,
+     "kind": "num",
+     "num": 12,
+     "suit": "moonstone"
+    },
+    {
+     "id": 23,
+     "kind": "num",
+     "num": 12,
+     "suit": "moss"
+    },
+    {
+     "id": 18,
+     "kind": "num",
+     "num": 7,
+     "suit": "moss"
+    },
+    {
+     "id": 60,
+     "kind": "num",
+     "num": 1,
+     "suit": "moss"
+    },
+    {
+     "id": 61,
+     "kind": "num",
+     "num": 2,
+     "suit": "moss"
+    },
+    {
+     "id": 13,
+     "kind": "num",
+     "num": 2,
+     "suit": "moss"
+    },
+    {
+     "id": 7,
+     "kind": "num",
+     "num": 8,
+     "suit": "rose"
+    },
+    {
+     "id": 62,
+     "kind": "num",
+     "num": 3,
+     "suit": "moss"
+    },
+    {
+     "id": 8,
+     "kind": "num",
+     "num": 9,
+     "suit": "rose"
+    },
+    {
+     "id": 17,
+     "kind": "num",
+     "num": 6,
+     "suit": "moss"
+    },
+    {
+     "id": 30,
+     "kind": "num",
+     "num": 7,
+     "suit": "moonstone"
+    },
+    {
+     "id": 28,
+     "kind": "num",
+     "num": 5,
+     "suit": "moonstone"
+    },
+    {
+     "id": 37,
+     "kind": "num",
+     "num": 2,
+     "suit": "honey"
+    },
+    {
+     "id": 55,
+     "kind": "num",
+     "num": 8,
+     "suit": "rose"
+    },
+    {
+     "id": 49,
+     "kind": "num",
+     "num": 2,
+     "suit": "rose"
+    },
+    {
+     "id": 39,
+     "kind": "num",
+     "num": 4,
+     "suit": "honey"
+    },
+    {
+     "id": 22,
+     "kind": "num",
+     "num": 11,
+     "suit": "moss"
+    },
+    {
+     "id": 72,
+     "kind": "num",
+     "num": 1,
+     "suit": "moonstone"
+    },
+    {
+     "id": 85,
+     "kind": "num",
+     "num": 2,
+     "suit": "honey"
+    },
+    {
+     "id": 27,
+     "kind": "num",
+     "num": 4,
+     "suit": "moonstone"
+    },
+    {
+     "id": 69,
+     "kind": "num",
+     "num": 10,
+     "suit": "moss"
+    },
+    {
+     "id": 3,
+     "kind": "num",
+     "num": 4,
+     "suit": "rose"
+    },
+    {
+     "id": 9,
+     "kind": "num",
+     "num": 10,
+     "suit": "rose"
+    },
+    {
+     "id": 90,
+     "kind": "num",
+     "num": 7,
+     "suit": "honey"
+    },
+    {
+     "id": 44,
+     "kind": "num",
+     "num": 9,
+     "suit": "honey"
+    },
+    {
+     "id": 45,
+     "kind": "num",
+     "num": 10,
+     "suit": "honey"
+    },
+    {
+     "id": 0,
+     "kind": "num",
+     "num": 1,
+     "suit": "rose"
+    },
+    {
+     "id": 50,
+     "kind": "num",
+     "num": 3,
+     "suit": "rose"
+    },
+    {
+     "id": 51,
+     "kind": "num",
+     "num": 4,
+     "suit": "rose"
+    },
+    {
+     "id": 98,
+     "kind": "wild"
+    },
+    {
+     "id": 80,
+     "kind": "num",
+     "num": 9,
+     "suit": "moonstone"
+    },
+    {
+     "id": 71,
+     "kind": "num",
+     "num": 12,
+     "suit": "moss"
+    },
+    {
+     "id": 66,
+     "kind": "num",
+     "num": 7,
+     "suit": "moss"
+    },
+    {
+     "id": 16,
+     "kind": "num",
+     "num": 5,
+     "suit": "moss"
+    },
+    {
+     "id": 65,
+     "kind": "num",
+     "num": 6,
+     "suit": "moss"
+    },
+    {
+     "id": 103,
+     "kind": "wild"
+    },
+    {
+     "id": 70,
+     "kind": "num",
+     "num": 11,
+     "suit": "moss"
+    },
+    {
+     "id": 97,
+     "kind": "wild"
+    },
+    {
+     "id": 26,
+     "kind": "num",
+     "num": 3,
+     "suit": "moonstone"
+    },
+    {
+     "id": 87,
+     "kind": "num",
+     "num": 4,
+     "suit": "honey"
+    },
+    {
+     "id": 105,
+     "kind": "skip"
+    },
+    {
+     "id": 86,
+     "kind": "num",
+     "num": 3,
+     "suit": "honey"
+    },
+    {
+     "id": 57,
+     "kind": "num",
+     "num": 10,
+     "suit": "rose"
+    },
+    {
+     "id": 5,
+     "kind": "num",
+     "num": 6,
+     "suit": "rose"
+    },
+    {
+     "id": 96,
+     "kind": "wild"
+    },
+    {
+     "id": 63,
+     "kind": "num",
+     "num": 4,
+     "suit": "moss"
+    },
+    {
+     "id": 24,
+     "kind": "num",
+     "num": 1,
+     "suit": "moonstone"
+    },
+    {
+     "id": 41,
+     "kind": "num",
+     "num": 6,
+     "suit": "honey"
+    },
+    {
+     "id": 31,
+     "kind": "num",
+     "num": 8,
+     "suit": "moonstone"
+    },
+    {
+     "id": 21,
+     "kind": "num",
+     "num": 10,
+     "suit": "moss"
+    },
+    {
+     "id": 36,
+     "kind": "num",
+     "num": 1,
+     "suit": "honey"
+    },
+    {
+     "id": 4,
+     "kind": "num",
+     "num": 5,
+     "suit": "rose"
+    },
+    {
+     "id": 52,
+     "kind": "num",
+     "num": 5,
+     "suit": "rose"
+    },
+    {
+     "id": 29,
+     "kind": "num",
+     "num": 6,
+     "suit": "moonstone"
+    },
+    {
+     "id": 15,
+     "kind": "num",
+     "num": 4,
+     "suit": "moss"
+    },
+    {
+     "id": 106,
+     "kind": "skip"
+    },
+    {
+     "id": 46,
+     "kind": "num",
+     "num": 11,
+     "suit": "honey"
+    },
+    {
+     "id": 59,
+     "kind": "num",
+     "num": 12,
+     "suit": "rose"
+    },
+    {
+     "id": 6,
+     "kind": "num",
+     "num": 7,
+     "suit": "rose"
+    },
+    {
+     "id": 81,
+     "kind": "num",
+     "num": 10,
+     "suit": "moonstone"
+    },
+    {
+     "id": 78,
+     "kind": "num",
+     "num": 7,
+     "suit": "moonstone"
+    },
+    {
+     "id": 68,
+     "kind": "num",
+     "num": 9,
+     "suit": "moss"
+    },
+    {
+     "id": 92,
+     "kind": "num",
+     "num": 9,
+     "suit": "honey"
+    },
+    {
+     "id": 32,
+     "kind": "num",
+     "num": 9,
+     "suit": "moonstone"
+    },
+    {
+     "id": 89,
+     "kind": "num",
+     "num": 6,
+     "suit": "honey"
+    },
+    {
+     "id": 35,
+     "kind": "num",
+     "num": 12,
+     "suit": "moonstone"
+    },
+    {
+     "id": 53,
+     "kind": "num",
+     "num": 6,
+     "suit": "rose"
+    },
+    {
+     "id": 102,
+     "kind": "wild"
+    },
+    {
+     "id": 40,
+     "kind": "num",
+     "num": 5,
+     "suit": "honey"
+    },
+    {
+     "id": 100,
+     "kind": "wild"
+    },
+    {
+     "id": 75,
+     "kind": "num",
+     "num": 4,
+     "suit": "moonstone"
+    },
+    {
+     "id": 43,
+     "kind": "num",
+     "num": 8,
+     "suit": "honey"
+    },
+    {
+     "id": 10,
+     "kind": "num",
+     "num": 11,
+     "suit": "rose"
+    },
+    {
+     "id": 54,
+     "kind": "num",
+     "num": 7,
+     "suit": "rose"
+    },
+    {
+     "id": 79,
+     "kind": "num",
+     "num": 8,
+     "suit": "moonstone"
+    },
+    {
+     "id": 58,
+     "kind": "num",
+     "num": 11,
+     "suit": "rose"
+    },
+    {
+     "id": 42,
+     "kind": "num",
+     "num": 7,
+     "suit": "honey"
+    },
+    {
+     "id": 74,
+     "kind": "num",
+     "num": 3,
+     "suit": "moonstone"
+    },
+    {
+     "id": 2,
+     "kind": "num",
+     "num": 3,
+     "suit": "rose"
+    },
+    {
+     "id": 93,
+     "kind": "num",
+     "num": 10,
+     "suit": "honey"
+    }
+   ],
+   "discardPile": [
+    {
+     "id": 104,
+     "kind": "skip"
+    },
+    {
+     "id": 47,
+     "kind": "num",
+     "num": 12,
+     "suit": "honey"
+    }
+   ],
+   "groups": [],
+   "nextGroupId": 8,
+   "history": [
+    {
+     "kind": "discard",
+     "seat": -1,
+     "card": {
+      "id": 104,
+      "kind": "skip"
+     }
+    },
+    {
+     "kind": "pass",
+     "seat": 1,
+     "card": {
+      "id": 104,
+      "kind": "skip"
+     }
+    },
+    {
+     "kind": "discard",
+     "seat": 1,
+     "card": {
+      "id": 47,
+      "kind": "num",
+      "num": 12,
+      "suit": "honey"
+     }
+    }
+   ],
+   "lastRound": {
+    "round": 2,
+    "seed": "f629293e95d47fd5433d72288e3624a5",
+    "wentOut": 1,
+    "hands": [
+     [
+      {
+       "id": 49,
+       "kind": "num",
+       "num": 2,
+       "suit": "rose"
+      },
+      {
+       "id": 51,
+       "kind": "num",
+       "num": 4,
+       "suit": "rose"
+      },
+      {
+       "id": 32,
+       "kind": "num",
+       "num": 9,
+       "suit": "moonstone"
+      },
+      {
+       "id": 4,
+       "kind": "num",
+       "num": 5,
+       "suit": "rose"
+      },
+      {
+       "id": 99,
+       "kind": "wild"
+      },
+      {
+       "id": 53,
+       "kind": "num",
+       "num": 6,
+       "suit": "rose"
+      },
+      {
+       "id": 76,
+       "kind": "num",
+       "num": 5,
+       "suit": "moonstone"
+      },
+      {
+       "id": 74,
+       "kind": "num",
+       "num": 3,
+       "suit": "moonstone"
+      },
+      {
+       "id": 28,
+       "kind": "num",
+       "num": 5,
+       "suit": "moonstone"
+      },
+      {
+       "id": 12,
+       "kind": "num",
+       "num": 1,
+       "suit": "moss"
+      }
+     ],
+     []
+    ],
+    "points": [
+     70,
+     0
+    ],
+    "phasesBefore": [
+     5,
+     5
+    ],
+    "advanced": [
+     false,
+     true
+    ],
+    "totals": [
+     70,
+     10
+    ],
+    "history": [
+     {
+      "kind": "discard",
+      "seat": -1,
+      "card": {
+       "id": 7,
+       "kind": "num",
+       "num": 8,
+       "suit": "rose"
+      },
+      "pickedUpBy": 1
+     },
+     {
+      "kind": "pickup",
+      "seat": 1,
+      "card": {
+       "id": 7,
+       "kind": "num",
+       "num": 8,
+       "suit": "rose"
+      }
+     },
+     {
+      "kind": "discard",
+      "seat": 1,
+      "card": {
+       "id": 1,
+       "kind": "num",
+       "num": 2,
+       "suit": "rose"
+      }
+     },
+     {
+      "kind": "pass",
+      "seat": 0,
+      "card": {
+       "id": 1,
+       "kind": "num",
+       "num": 2,
+       "suit": "rose"
+      }
+     },
+     {
+      "kind": "discard",
+      "seat": 0,
+      "card": {
+       "id": 104,
+       "kind": "skip"
+      }
+     },
+     {
+      "kind": "pass",
+      "seat": 0,
+      "card": {
+       "id": 104,
+       "kind": "skip"
+      }
+     },
+     {
+      "kind": "discard",
+      "seat": 0,
+      "card": {
+       "id": 22,
+       "kind": "num",
+       "num": 11,
+       "suit": "moss"
+      }
+     },
+     {
+      "kind": "pass",
+      "seat": 1,
+      "card": {
+       "id": 22,
+       "kind": "num",
+       "num": 11,
+       "suit": "moss"
+      }
+     },
+     {
+      "kind": "discard",
+      "seat": 1,
+      "card": {
+       "id": 14,
+       "kind": "num",
+       "num": 3,
+       "suit": "moss"
+      }
+     },
+     {
+      "kind": "pass",
+      "seat": 0,
+      "card": {
+       "id": 14,
+       "kind": "num",
+       "num": 3,
+       "suit": "moss"
+      }
+     },
+     {
+      "kind": "discard",
+      "seat": 0,
+      "card": {
+       "id": 38,
+       "kind": "num",
+       "num": 3,
+       "suit": "honey"
+      }
+     },
+     {
+      "kind": "pass",
+      "seat": 1,
+      "card": {
+       "id": 38,
+       "kind": "num",
+       "num": 3,
+       "suit": "honey"
+      }
+     },
+     {
+      "kind": "discard",
+      "seat": 1,
+      "card": {
+       "id": 62,
+       "kind": "num",
+       "num": 3,
+       "suit": "moss"
+      }
+     },
+     {
+      "kind": "pass",
+      "seat": 0,
+      "card": {
+       "id": 62,
+       "kind": "num",
+       "num": 3,
+       "suit": "moss"
+      }
+     },
+     {
+      "kind": "discard",
+      "seat": 0,
+      "card": {
+       "id": 5,
+       "kind": "num",
+       "num": 6,
+       "suit": "rose"
+      }
+     },
+     {
+      "kind": "pass",
+      "seat": 1,
+      "card": {
+       "id": 5,
+       "kind": "num",
+       "num": 6,
+       "suit": "rose"
+      }
+     },
+     {
+      "kind": "discard",
+      "seat": 1,
+      "card": {
+       "id": 60,
+       "kind": "num",
+       "num": 1,
+       "suit": "moss"
+      }
+     },
+     {
+      "kind": "pass",
+      "seat": 0,
+      "card": {
+       "id": 60,
+       "kind": "num",
+       "num": 1,
+       "suit": "moss"
+      }
+     },
+     {
+      "kind": "discard",
+      "seat": 0,
+      "card": {
+       "id": 95,
+       "kind": "num",
+       "num": 12,
+       "suit": "honey"
+      }
+     },
+     {
+      "kind": "pass",
+      "seat": 1,
+      "card": {
+       "id": 95,
+       "kind": "num",
+       "num": 12,
+       "suit": "honey"
+      }
+     },
+     {
+      "kind": "discard",
+      "seat": 1,
+      "card": {
+       "id": 44,
+       "kind": "num",
+       "num": 9,
+       "suit": "honey"
+      }
+     },
+     {
+      "kind": "pass",
+      "seat": 0,
+      "card": {
+       "id": 44,
+       "kind": "num",
+       "num": 9,
+       "suit": "honey"
+      }
+     },
+     {
+      "kind": "discard",
+      "seat": 0,
+      "card": {
+       "id": 47,
+       "kind": "num",
+       "num": 12,
+       "suit": "honey"
+      }
+     },
+     {
+      "kind": "pass",
+      "seat": 1,
+      "card": {
+       "id": 47,
+       "kind": "num",
+       "num": 12,
+       "suit": "honey"
+      }
+     },
+     {
+      "kind": "discard",
+      "seat": 1,
+      "card": {
+       "id": 40,
+       "kind": "num",
+       "num": 5,
+       "suit": "honey"
+      }
+     },
+     {
+      "kind": "pass",
+      "seat": 0,
+      "card": {
+       "id": 40,
+       "kind": "num",
+       "num": 5,
+       "suit": "honey"
+      }
+     },
+     {
+      "kind": "discard",
+      "seat": 0,
+      "card": {
+       "id": 16,
+       "kind": "num",
+       "num": 5,
+       "suit": "moss"
+      }
+     },
+     {
+      "kind": "pass",
+      "seat": 1,
+      "card": {
+       "id": 16,
+       "kind": "num",
+       "num": 5,
+       "suit": "moss"
+      }
+     },
+     {
+      "kind": "discard",
+      "seat": 1,
+      "card": {
+       "id": 31,
+       "kind": "num",
+       "num": 8,
+       "suit": "moonstone"
+      }
+     }
+    ]
+   },
+   "winners": [],
+   "sharedWin": false,
+   "rules": {},
+   "phases": [
+    21,
+    5,
+    3
+   ],
+   "layCount": 0
+  },
+  "lineup": [
+   "pip"
+  ],
+  "mode": {
+   "kind": "tower",
+   "floor": 6
+  },
+  "back": "starlight",
+  "cloth": "lavender-lace",
+  "boss": false,
+  "ui": {
+   "order": [
+    76,
+    107,
+    77,
+    99,
+    56,
+    82,
+    38,
+    20,
+    91,
+    88
+   ],
+   "sort": "number",
+   "slots": [],
+   "roundShown": 3
+  },
+  "tracker": {
+   "attempts": {},
+   "failStreak": 0,
+   "neverFailedTwice": true,
+   "wasFarBehind": false,
+   "laidThisTurn": false
+  },
+  "botTurns": [
+   3
+  ]
+ },
+ "tower": {
+  "best": 13,
+  "history": [
+   {
+    "floor": 13,
+    "endedAt": 1790000000000,
+    "newBest": true
+   }
+  ],
+  "totals": {
+   "climbs": 1,
+   "floorsCleared": 17,
+   "guardiansBeaten": 1
+  },
+  "climb": {
+   "floor": 6,
+   "hearts": 3,
+   "run": {
+    "floorsCleared": 5,
+    "phasesCompleted": 15,
+    "guardiansBeaten": 0
+   },
+   "attempt": {
+    "seed": "333333333333333333333333339fcdcb",
+    "phases": [
+     21,
+     5,
+     3
+    ],
+    "lineup": [
+     "pip"
+    ],
+    "guardian": null
+   }
+  },
+  "revealSeen": true
+ }
+}

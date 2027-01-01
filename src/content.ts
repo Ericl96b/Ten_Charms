@@ -210,7 +210,9 @@ export type UnlockType = 'back' | 'cloth' | 'music' | 'mode';
 export type Requirement =
   | { kind: 'default' } | { kind: 'stop'; stop: number } | { kind: 'stars'; stars: number }
   | { kind: 'glade'; stop: GladeStopId } | { kind: 'gladeStars'; stars: number }
-  | { kind: 'cove'; stop: CoveStopId } | { kind: 'coveStars'; stars: number };
+  | { kind: 'cove'; stop: CoveStopId } | { kind: 'coveStars'; stars: number }
+  /** Bought with petals at Sable's stall in the Tower. */
+  | { kind: 'stall' };
 export type Unlockable = { id: string; name: string; type: UnlockType; req: Requirement };
 
 const stop = (n: number): Requirement => ({ kind: 'stop', stop: n });
@@ -252,12 +254,15 @@ export const UNLOCKABLES: Unlockable[] = [
   { id: 'tidesong', name: 'Tidesong', type: 'music', req: cove('c2') },
   { id: 'coral-crown', name: 'Coral Crown', type: 'back', req: cove('c3') },
   { id: 'mermaid-scale', name: 'Mermaid Scale', type: 'cloth', req: { kind: 'coveStars', stars: 21 } },
+  { id: 'stargazer', name: 'Stargazer', type: 'back', req: { kind: 'stall' } },
+  { id: 'tower-garden', name: 'Tower Garden', type: 'cloth', req: { kind: 'stall' } },
 ];
 
 export const TYPE_LABEL: Record<UnlockType, string> = { back: 'Card back', cloth: 'Tablecloth', music: 'Music', mode: 'Mode' };
 
 export function requirementText(req: Requirement): string {
   if (req.kind === 'default') return 'Yours from the start';
+  if (req.kind === 'stall') return "At Sable's stall, in the Tower";
   if (req.kind === 'stars') return req.stars === 15 ? 'Earn all 15 stars' : `Earn ${req.stars} stars`;
   if (req.kind === 'gladeStars') return `Earn all ${req.stars} Moonlit Glade stars`;
   if (req.kind === 'coveStars') return `Earn all ${req.stars} Mermaid Cove stars`;

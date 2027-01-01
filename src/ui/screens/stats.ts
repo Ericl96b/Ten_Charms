@@ -5,7 +5,7 @@ import { coveOpen, crossroadsOpen, gladeOpen } from '../../meta/progress.ts';
 import { app } from '../app.ts';
 import { icon, portraitEl } from '../art.ts';
 import { h } from '../dom.ts';
-import type { StatBotId } from '../../meta/save.ts';
+import { ascentOf, type StatBotId, type TowerProgress } from '../../meta/save.ts';
 import { bottomNav } from './journey.ts';
 
 /** The day a climb ended, as the phone would write it. */
@@ -13,12 +13,11 @@ function day(ms: number): string {
   return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-/** The Tower's records (TOWER_SPEC.md §11.2), shown once the Crossroads is open. */
-function towerSection(): HTMLElement {
-  const t = app.save.tower;
+/** Either Tower's records (TOWER_SPEC.md §11.2), shown once the Crossroads is open. */
+function towerSection(title: string, tag: string, none: string, t: Pick<TowerProgress, 'best' | 'totals' | 'history'>): HTMLElement {
   const stat = (label: string, value: string | number) => h('div.stat', { 'data-stat': label }, h('b', null, value), h('small', null, label));
   const body = t.totals.climbs === 0
-    ? [h('p.sheet-text', { 'data-testid': 'no-climbs' }, 'No climbs yet')]
+    ? [h('p.sheet-text', { 'data-testid': none }, 'No climbs yet')]
     : [
       h('div.stat-grid', null,
         stat('Best floor', t.best),
@@ -27,12 +26,12 @@ function towerSection(): HTMLElement {
         stat('Guardians beaten', t.totals.guardiansBeaten),
       ),
       h('h3.sec.small', null, 'Recent climbs'),
-      h('div.recent', { 'data-testid': 'recent-climbs' }, t.history.slice(0, 10).map((c) => h('div.recent-row', { 'data-new-best': c.newBest ? 'true' : 'false' },
+      h('div.recent', null, t.history.slice(0, 10).map((c) => h('div.recent-row', { 'data-new-best': c.newBest ? 'true' : 'false' },
         h('b', { html: `<span>Floor ${c.floor}</span>${c.newBest ? icon('flag') : ''}` }),
         h('span', null, day(c.endedAt)),
       ))),
     ];
-  return h('section.tower-stats', { 'data-testid': 'tower-stats' }, h('h2.sec', null, 'The Tower'), ...body);
+  return h('section.tower-stats', { 'data-testid': tag }, h('h2.sec', null, title), ...body);
 }
 
 export function statsScreen(): HTMLElement {
@@ -61,7 +60,10 @@ export function statsScreen(): HTMLElement {
         h('b', null, BOTS[id].name),
         h('span', null, `${s.perBot[id].wins} wins · ${s.perBot[id].losses} losses`),
       ))),
-      crossroadsOpen(app.save) ? towerSection() : null,
+      ...(crossroadsOpen(app.save) ? [
+        towerSection('The Tower', 'ascent-stats', 'no-ascents', ascentOf(app.save)),
+        towerSection('The Secret Stair', 'tower-stats', 'no-climbs', app.save.tower),
+      ] : []),
     ),
     bottomNav('stats'),
   );

@@ -5,6 +5,7 @@ import { climbNote, joinClimb, matchNote, noteHead, progressNote, startLog, trac
 import { MAX_BATCH, playerCode, type Note } from '../meta/playnote.ts';
 import type { MatchSummary } from '../meta/progress.ts';
 import { onStorageFull, type SavedMatch } from '../meta/save.ts';
+import type { AscentEnd } from '../meta/ascent.ts';
 import type { ClimbEnd } from '../meta/tower.ts';
 import { app } from './app.ts';
 
@@ -30,11 +31,13 @@ type LogState = {
   forget: boolean;
   match: MatchLog | null;
   climb: ClimbLog | null;
+  /** The climb under way in the new Tower. Both Towers can have one. */
+  ascent: ClimbLog | null;
   /** The last match already noted. */
   done: string | null;
 };
 
-const fresh = (): LogState => ({ answer: null, player: null, sent: false, last: null, forget: false, match: null, climb: null, done: null });
+const fresh = (): LogState => ({ answer: null, player: null, sent: false, last: null, forget: false, match: null, climb: null, ascent: null, done: null });
 
 function read(): LogState {
   try {
@@ -134,7 +137,7 @@ export function startSharing(): void {
 export function stopSharing(): void {
   quietly(() => {
     localStorage.removeItem(OUTBOX_KEY);
-    write({ ...read(), answer: 'no', match: null, climb: null, done: null });
+    write({ ...read(), answer: 'no', match: null, climb: null, ascent: null, done: null });
   });
 }
 
@@ -158,7 +161,7 @@ export function resetSharing(deleteShared: boolean): void {
 
 /** Another save took this one's place, so the match and climb being logged are gone. Her answer stays. */
 export function saveReplaced(): void {
-  quietly(() => write({ ...read(), match: null, climb: null, done: null }));
+  quietly(() => write({ ...read(), match: null, climb: null, ascent: null, done: null }));
 }
 
 /* ---------- Following the game ---------- */
@@ -178,6 +181,8 @@ function begin(s: LogState, match: SavedMatch, complete: boolean): MatchLog {
   s.done = null;
   const climb = app.save.tower.climb;
   if (match.mode.kind === 'tower' && climb) s.climb = joinClimb(s.climb, climb, uuid());
+  const ascent = app.save.ascent?.climb;
+  if (match.mode.kind === 'ascent' && ascent) s.ascent = joinClimb(s.ascent, ascent, uuid());
   return s.match;
 }
 
@@ -224,13 +229,15 @@ export function matchFinished(match: SavedMatch, summary: MatchSummary, forfeit:
     const log = logOf(s, match);
     tick(log);
     mark = 0;
-    if (s.climb && match.mode.kind === 'tower') s.climb.ms += log.ms;
-    const note = matchNote(head(s, log.id), log, match, summary, forfeit, app.save.settings, s.climb);
-    const end = summary.tower?.end;
-    const last = end && s.climb ? climbNote(head(s), s.climb, end, 'hearts') : null;
+    const which = match.mode.kind === 'ascent' ? 'ascent' : 'climb';
+    const climb = match.mode.kind === 'tower' || match.mode.kind === 'ascent' ? s[which] : null;
+    if (climb) climb.ms += log.ms;
+    const note = matchNote(head(s, log.id), log, match, summary, forfeit, app.save.settings, climb);
+    const end = summary.tower?.end ?? summary.ascent?.end;
+    const last = end && climb ? climbNote(head(s), climb, end, 'hearts') : null;
     s.done = match.game.matchSeed;
     s.match = null;
-    if (end) s.climb = null;
+    if (end) s[which] = null;
     write(s);
     queue(note);
     if (last) queue(last);
@@ -239,15 +246,18 @@ export function matchFinished(match: SavedMatch, summary: MatchSummary, forfeit:
 }
 
 /** She ended the climb herself, on Tower home. */
-export function climbEnded(end: ClimbEnd): void {
+export function climbEnded(end: ClimbEnd | AscentEnd): void {
   quietly(() => {
     const s = read();
     if (s.answer !== 'yes') return;
-    const climb = s.climb ?? { id: uuid(), floor: end.floor, attempt: null, ms: 0, complete: false };
-    // A floor left unfinished goes with the climb, but its minutes were still played.
-    if (s.match) climb.ms += s.match.ms;
-    s.match = null;
-    s.climb = null;
+    const which = 'packets' in end ? 'ascent' : 'climb';
+    const climb = s[which] ?? { id: uuid(), floor: end.floor, attempt: null, ms: 0, complete: false };
+    // A floor left unfinished goes with the climb, but its minutes were still played. The other Tower's match stays.
+    if (!app.save.match) {
+      if (s.match) climb.ms += s.match.ms;
+      s.match = null;
+    }
+    s[which] = null;
     write(s);
     queue(climbNote(head(s), climb, end, 'choice'));
     void sync();

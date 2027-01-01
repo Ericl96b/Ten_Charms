@@ -1,6 +1,7 @@
 // Everything that persists on the device, with a schema version and one rolling backup.
 import type { BotId } from '../bots/profiles.ts';
-import type { GameState } from '../engine/types.ts';
+import type { GameState, MedallionId, Packet } from '../engine/types.ts';
+import type { DecorId, GuardianId, RuleSetId } from './ascent-data.ts';
 
 export const SCHEMA = 3;
 const KEY = 'ten-charms.save';
@@ -64,6 +65,62 @@ export type TowerProgress = {
   revealSeen: boolean;
 };
 
+/* ---------- The new Tower ---------- */
+
+/** Ten floors drawn together: their rule, their Guardian, and who sits at each table. */
+export type AscentSet = {
+  tier: number; rule: RuleSetId; guardian: GuardianId; tables: BotId[][];
+  /** Its rule card and Guardian have been turned over for her. */
+  shown?: true;
+};
+/** One try at a floor. Only the phases change from try to try. */
+export type AscentAttempt = { seed: string; phases: number[] };
+export type AscentOffer = { kind: 'medallion'; ids: MedallionId[] } | { kind: 'packet'; ids: Packet[] };
+
+export type AscentClimb = {
+  floor: number;
+  hearts: number;
+  run: TowerRun & { petals: number };
+  set: AscentSet;
+  /** Null until the floor's intro draws one. Never carried by a backup code. */
+  attempt: AscentAttempt | null;
+  medallions: MedallionId[];
+  /** Medallions used up this climb, which aren't offered again. */
+  spent: MedallionId[];
+  /** The new cards planted in the deck so far. */
+  packets: Packet[];
+  /** The one heart a climb may buy has been bought. */
+  mended: boolean;
+  /** A choice she has earned and not yet made. */
+  offer: AscentOffer | null;
+  /** The Guardians beaten on the way up. */
+  beaten: GuardianId[];
+};
+
+/** Everything the new Tower keeps. The classic one keeps its own, in `tower`. */
+export type AscentProgress = {
+  best: number;
+  history: TowerClimbRecord[];
+  totals: { climbs: number; floorsCleared: number; guardiansBeaten: number };
+  climb: AscentClimb | null;
+  petals: number;
+  /** Everything bought from Sable, by id. */
+  bought: string[];
+  /** The decorations she has chosen to show. */
+  shown: DecorId[];
+  met: Partial<Record<GuardianId, { met: number; beaten: number; last: 'her' | 'them' | null }>>;
+  /** The Guardians beaten since the last time all had been, who stay away until the rest are. */
+  beaten: GuardianId[];
+  lastFaced: GuardianId | null;
+  /** The rule sets still to come before any repeats. */
+  ruleQueue: RuleSetId[];
+  lastRule: RuleSetId | null;
+  /** What has been explained once already. */
+  taught: string[];
+  /** The Secret Stair's one moment has started, so it can never play again. */
+  stairSeen: boolean;
+};
+
 export type Settings = {
   music: number;
   sfx: number;
@@ -91,7 +148,7 @@ export type Stats = {
   perBot: Record<StatBotId, { wins: number; losses: number }>;
 };
 
-export type MatchMode = { kind: 'campaign'; stop: number } | { kind: 'glade'; stop: GladeStopId } | { kind: 'cove'; stop: CoveStopId } | { kind: 'free' } | { kind: 'tower'; floor: number };
+export type MatchMode = { kind: 'campaign'; stop: number } | { kind: 'glade'; stop: GladeStopId } | { kind: 'cove'; stop: CoveStopId } | { kind: 'free' } | { kind: 'tower'; floor: number } | { kind: 'ascent'; floor: number };
 
 /** What the Charms need to remember across a match. */
 export type MatchTracker = {
@@ -133,7 +190,21 @@ export type SaveData = {
   backupPrompted: boolean;
   match: SavedMatch | null;
   tower: TowerProgress;
+  /** Absent until the new Tower first needs it, so an older save loads exactly as it was. Read it with `ascentOf`. */
+  ascent?: AscentProgress;
 };
+
+export function defaultAscent(): AscentProgress {
+  return {
+    best: 0, history: [], totals: { climbs: 0, floorsCleared: 0, guardiansBeaten: 0 }, climb: null, petals: 0, bought: [], shown: [],
+    met: {}, beaten: [], lastFaced: null, ruleQueue: [], lastRule: null, taught: [], stairSeen: false,
+  };
+}
+
+/** The new Tower's part of the save, started the first time anything asks for it. */
+export function ascentOf(save: SaveData): AscentProgress {
+  return (save.ascent ??= defaultAscent());
+}
 
 export function defaultTower(): TowerProgress {
   return { best: 0, history: [], totals: { climbs: 0, floorsCleared: 0, guardiansBeaten: 0 }, climb: null, revealSeen: false };
@@ -213,6 +284,13 @@ export function migrate(raw: unknown): SaveData {
   const tower = (data.tower ?? {}) as Partial<TowerProgress>;
   merged.tower = { ...base.tower, ...tower, totals: { ...base.tower.totals, ...(tower.totals ?? {}) } };
   if (!Array.isArray(merged.tower.history)) throw new Error('Bad save');
+  // The new Tower only adds to a save too, so the schema stays as it was and an older build can still read the save.
+  if (data.ascent) {
+    const fresh = defaultAscent();
+    const ascent = data.ascent as Partial<AscentProgress>;
+    const a = (merged.ascent = { ...fresh, ...ascent, totals: { ...fresh.totals, ...(ascent.totals ?? {}) } });
+    for (const list of [a.history, a.bought, a.shown, a.beaten, a.ruleQueue, a.taught]) if (!Array.isArray(list)) throw new Error('Bad save');
+  }
   for (const list of [merged.campaign.won, merged.campaign.stars, merged.campaign.bestRounds]) {
     if (!Array.isArray(list) || list.length !== 5) throw new Error('Bad save');
   }
@@ -319,7 +397,8 @@ function decode(code: string): string {
  */
 export function exportCode(data: SaveData): string {
   const tower = data.tower ? { ...data.tower, climb: data.tower.climb ? { ...data.tower.climb, attempt: null } : null } : data.tower;
-  const text = JSON.stringify({ ...data, match: null, tower });
+  const ascent = data.ascent?.climb ? { ...data.ascent, climb: { ...data.ascent.climb, attempt: null } } : data.ascent;
+  const text = JSON.stringify({ ...data, match: null, tower, ascent });
   return `${PREFIX}${checksum(text)}.${encode(text)}`;
 }
 

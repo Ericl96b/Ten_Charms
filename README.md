@@ -25,6 +25,7 @@ npm run preview
 | `node scripts/simulate-map2.ts` | The Moonlit Glade's simulation: phase difficulty, match length, a stress test and every stop's win rate and star thresholds. Rewrites `SIMULATION_MAP2.md` (about 25 minutes, cached like `npm run sim`) |
 | `node scripts/refine/simulate-refine.ts` | The Moonlit Phases refinement: measures 39 phases, checks the bots against an independent judge, searches every 10-phase list and confirms the finalists on fresh seeds. Rewrites `SIMULATION_MOONLIT_REFINEMENT.md` (several hours; each measured piece is cached in `test-results/sim-cache/refine/`, so a rerun only redoes what changed). `--smoke` writes a small, never-final run to `test-results/` |
 | `node scripts/simulate-tower.ts` | The Tower's simulation: floor win rates per tier, tuning within the allowed levers, whole climbs, floor lengths, bot strength and a stress test. Rewrites `SIMULATION_TOWER.md` and caches each measured piece in `test-results/sim-cache/tower/`. `--smoke` writes a small, never-final run to `test-results/` |
+| `node scripts/simulate-ascent.ts [floors] [climbs]` | The new Tower's simulation: every mix of rule, Guardian, table size, new card and medallion played out with no illegal move, stall or lost card, then how far whole climbs get. Prints its results (`0 1000` measures 1,000 climbs in about a minute; the full `20000 2000` takes far longer) |
 | `npm run gate` | **Everything, required before committing** (about 20 minutes). `TESTING.md` has the targeted commands for iterating |
 | `npm run test:e2e` | Browser suite one test at a time, about 40 minutes (WebKit at 375×667, 390×844, 440×956; Chromium with an Android user agent at 412×892). Run both builds first |
 | `node scripts/simulate-cove.ts [matches] [rounds]` | Mermaid Cove's simulation: phase difficulty, every stop's win rate and star thresholds, and a check that no match breaks a rule. Prints its results (about a minute for `700 40`) |
@@ -38,9 +39,11 @@ npm run preview
 | `src/engine/` | Rules engine: deterministic, no presentation. `observation.ts` is all a bot may see |
 | `src/bots/` | The bot profiles (the Rose Garden's five, the Moonlit Glade's seven, Lunaria's two wisps and Mermaid Cove's seven) and hand evaluation. A test proves this code cannot reach hidden state, or any card count under the fog |
 | `src/sim/` | Headless match driver |
-| `src/meta/` | Saves, backup codes, progression, Charms, stats. `tower.ts` is the Tower: tiers, Guardians, each floor's draw, and the climb |
+| `src/meta/` | Saves, backup codes, progression, Charms, stats. `tower.ts` is the classic Tower, up the Secret Stair: tiers, Guardians, each floor's draw, and the climb. `ascent.ts` is the new one, and `ascent-data.ts` lists its rules, Guardians, medallions, cards and prices, so taking one out of rotation is a one-line change |
 | `src/content.ts` | Title, roster, dialogue, stops, unlocks, Charms |
 | `src/ui/` | Table, set pieces, screens, audio, styles. `screens/glade.ts` is the Moonlit Glade's map and `fx/fog.ts` its drifting clouds; `screens/cove.ts` is Mermaid Cove's map, `cove/water.ts` its moving water and `table/tide.ts` the Tide at the table |
+| `src/ui/ascent/` | The new Tower's shared parts, decorations and Guardian entrances. Its screens are `screens/ascent.ts`, `screens/ascent-end.ts` and `screens/stall.ts`, and `table/twists.ts` is everything it adds at the table |
+| `public/ascent/art/` | The new Tower's pictures (WebP), loaded as they're needed |
 | `src/dev/` | Test hooks, compiled out of production builds |
 | `receiver/` | The play notes' receiver: a Cloudflare Worker and its database table. `src/meta/playnote.ts` holds the one checker that the game's tests, the receiver and the download all use |
 | `src/ui/tower/` | The Tower's art (`art.ts` lays out the floors, `paint.ts` decodes and draws the pictures), skies, ambient life, hearts and the lift between floors. `screens/crossroads.ts`, `screens/tower.ts` and `screens/tower-end.ts` are its screens |
@@ -51,7 +54,7 @@ npm run preview
 
 The game can send notes about how matches go, to help tune its difficulty. It asks once, after a first match, and **sends nothing unless the player says yes**.
 
-- **What's in them:** each finished or forfeited match (when, opponents, rules, result, scores, stars, minutes played, the settings for hints and speed, and each round's phases, turns and points), each Tower climb's end, and once, the progress so far. Each carries a random ID made on that phone and a short player code such as `ROSE-4821`.
+- **What's in them:** each finished or forfeited match (when, opponents, rules, result, scores, stars, minutes played, the settings for hints and speed, and each round's phases, turns and points), each Tower climb's end (and in the new Tower, its rule, Guardian, cards, medallions and petals), and once, the progress so far. Each carries a random ID made on that phone and a short player code such as `ROSE-4821`.
 - **What's never in them:** a name, an email, a location, or anything typed. The receiver doesn't store the sender's internet address.
 - **Turning it off:** Settings → **Share play notes** → **Off**. It stops at once, and unsent notes are thrown away. **See what's shared** shows the player code and the latest note exactly as sent, and has **Delete what I've shared**.
 - **How long they're kept:** one year.

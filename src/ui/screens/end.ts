@@ -1,6 +1,7 @@
 // Round end, review, discard history, and the match-end sequences.
 import { BOTS, CHARMS, STOPS, TYPE_LABEL, type Unlockable } from '../../content.ts';
 import { cardLabel, cardPoints } from '../../engine/cards.ts';
+import { step } from '../../engine/game.ts';
 import { displayPhase, matchPhases } from '../../engine/phases.ts';
 import type { Card, HistoryEntry, RoundResult } from '../../engine/types.ts';
 import type { MatchSummary } from '../../meta/progress.ts';
@@ -13,6 +14,7 @@ import { clear, h, wait } from '../dom.ts';
 import { SOFT, SPRING, animate, burst, center, finishAll, fx, motion, pause, rollNumber } from '../fx/motion.ts';
 import { closeAllSheets, confirmSheet, openSheet } from '../overlays.ts';
 import type { Table } from '../table/table.ts';
+import { historyNote } from '../table/twists.ts';
 import { journey, mapMusic, startFromMode } from './journey.ts';
 import { itemPreview } from './collection.ts';
 
@@ -68,6 +70,7 @@ export function showRoundEnd(t: Table): void {
   const screen = h('div.overlay-screen.round-end', { 'data-testid': 'round-end', 'data-screen': 'round-end' },
     h('h2.title', null, `Round ${r.round} complete`),
     h('div.re-rows', null, rows),
+    keepOne(t, r),
     h('div.re-actions', null,
       h('button.btn.secondary', { 'data-testid': 'review-hands', onclick: () => reviewSheet(t, r) }, 'Review Hands'),
       h('button.btn.primary', {
@@ -83,15 +86,36 @@ export function showRoundEnd(t: Table): void {
   void animate(screen, [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { ms: 360, ease: SOFT, fill: 'backwards' });
 }
 
+/** The Acorn: one leftover card may come along to the next round. */
+function keepOne(t: Table, r: RoundResult): HTMLElement | null {
+  if (!t.game.rules?.medallions?.includes('acorn') || r.hands[0].length === 0) return null;
+  const buttons = r.hands[0].map((c) => h('button.pick-card', {
+    'data-testid': `keep-${c.id}`, 'aria-pressed': String(t.game.players[0].kept?.id === c.id),
+    onclick: () => {
+      const on = t.game.players[0].kept?.id === c.id;
+      if (!step(t.game, { type: 'keepCard', cardId: on ? null : c.id }).ok) return;
+      persist();
+      sfx('select');
+      buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(!on && r.hands[0][i].id === c.id)));
+    },
+  }, cardEl(c)));
+  return h('div.keep-one', { 'data-testid': 'keep-one' }, h('p', null, 'Marigold’s Acorn: keep one card for the next round'), h('div.pick-cards', null, buttons));
+}
+
 function historyList(t: { match: SavedMatch }, entries: readonly HistoryEntry[]): HTMLElement {
   const nameOf = (seat: number) => (seat < 0 ? 'First card' : seat === 0 ? 'You' : BOTS[t.match.lineup[seat - 1]].name);
   const list = h('div.history', { 'data-testid': 'history' });
-  const discards = entries.filter((e) => e.kind === 'discard' || e.kind === 'reshuffle' || e.kind === 'tide' || e.kind === 'current');
+  const discards = entries.filter((e) => e.kind === 'discard' || e.kind === 'reshuffle' || e.kind === 'tide' || e.kind === 'current' || e.kind === 'gift' || e.kind === 'swap' || e.kind === 'magpie');
   if (!discards.some((e) => e.kind === 'discard')) list.append(h('p.sheet-text', null, 'No discards yet.'));
   let n = 0;
   discards.forEach((e) => {
     if (e.kind === 'tide' || e.kind === 'current') {
       list.append(h('div.hist-note', null, e.kind === 'current' ? 'Everyone passed a card to the left' : e.high ? 'The tide came in' : 'The tide went out'));
+      return;
+    }
+    const note = historyNote(t, e);
+    if (note) {
+      list.append(h('div.hist-note', null, note));
       return;
     }
     if (e.kind === 'reshuffle') {
@@ -121,7 +145,7 @@ export function reviewSheet(t: Table, r: RoundResult): void {
   const hands = r.hands.map((hand, seat) => h('div.review-hand', { 'data-testid': `review-${seat}` },
     h('div.review-head', null, seatPortrait(t, seat), h('b', null, seatName(t, seat)), h('span.pts', null, `${r.points[seat]} pts`)),
     hand.length > 0 ? miniCards(hand) : h('p.re-none', null, 'No cards left'),
-    hand.length > 0 ? h('p.count-line', null, hand.map((c) => `${cardLabel(c)} (${cardPoints(c)})`).join(' + ')) : null,
+    hand.length > 0 ? h('p.count-line', null, hand.map((c) => `${cardLabel(c)} (${cardPoints(c)})`).join(' + '), hand.reduce((n, c) => n + cardPoints(c), 0) !== r.points[seat] ? ', halved by Finn’s Bubble' : null) : null,
   ));
   openSheet([
     h('div.review', { 'data-testid': 'review-sheet' }, hands,

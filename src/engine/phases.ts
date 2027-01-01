@@ -1,4 +1,5 @@
-import { SUITS, type Card, type GroupPlan, type GroupReq, type GroupType, type LaidGroup, type NumberCard, type Placed, type Suit, type Variant } from './types.ts';
+import { isFlower, isPlain } from './cards.ts';
+import { SUITS, type Card, type GroupPlan, type GroupReq, type GroupType, type LaidGroup, type MatchRules, type NumberCard, type Placed, type Suit, type Variant } from './types.ts';
 
 const set = (size: number): GroupReq => ({ type: 'set', size });
 const run = (size: number): GroupReq => ({ type: 'run', size });
@@ -105,6 +106,20 @@ export const TOWER_POOL: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 21,
  * of each other kept in pool order. tests/unit/tower-rules.test.ts recomputes it from that report.
  */
 export const TOWER_ORDER: readonly number[] = [2, 31, 32, 1, 33, 34, 35, 4, 21, 22, 23, 24, 25, 26, 5, 3, 27, 28, 6, 8, 29, 30, 9, 7, 10];
+
+/**
+ * With Otto's Raft, every Run and Color run needs one card fewer, though never under three. Each pool phase has a twin
+ * of itself on these terms, at its own id plus this.
+ */
+export const RAFT_OFFSET = 1000;
+for (const id of TOWER_POOL) {
+  PHASES[RAFT_OFFSET + id] = PHASES[id].map((r) => ((r.type === 'run' || r.type === 'colorRun') && r.size > 3 ? { ...r, size: r.size - 1 } : r));
+}
+
+/** The phase this seat really builds: the same one, or its Raft version for the seat with that medallion. */
+export function phaseFor(rules: Pick<MatchRules, 'medallions'> | undefined, seat: number, phase: number): number {
+  return seat === 0 && rules?.medallions?.includes('raft') && PHASES[RAFT_OFFSET + phase] ? RAFT_OFFSET + phase : phase;
+}
 
 /** The list a new match on this variant plays. A match already under way reads its own list with matchPhases. */
 export function phaseSequence(variant: Variant): number[] {
@@ -226,9 +241,12 @@ function runPlacement(naturals: number[], size: number, runStart?: number, plura
  * Checks cards against one group requirement. `exact` demands the required count;
  * without it a too-short group is reported as partial, which drives the slot status.
  */
-export function checkGroup(req: GroupReq, cards: readonly Card[], runStart?: number): GroupCheck {
+export function checkGroup(req: GroupReq, cards: readonly Card[], runStart?: number, flower?: number): GroupCheck {
   const fail = (reason: string, partial = false): GroupCheck => ({ ok: false, reason, partial });
   if (cards.some((c) => c.kind === 'skip')) return fail("Skips can't be part of a group.");
+  const action = cards.find((c) => !isPlain(c));
+  if (action) return fail(`${action.kind === 'reverse' ? 'Reverses' : 'Magpies'} can't be part of a group.`);
+  if (cards.some((c) => isSpecial(c, flower))) return checkSpecial(req, cards, runStart, flower);
   const naturals = cards.filter((c) => c.kind === 'num');
   if (cards.length > 0 && naturals.length === 0) return fail('Each group needs at least one non-Wild card.');
   if (cards.length > req.size) return fail(`This group only takes ${req.size} cards.`);
@@ -293,11 +311,95 @@ export function checkGroup(req: GroupReq, cards: readonly Card[], runStart?: num
   return fail('', true);
 }
 
+/** A card that can be read more than one way: a Twin, or the Flower of the Round. */
+function isSpecial(card: Card, flower: number | undefined): boolean {
+  return card.kind === 'num' && (card.alt !== undefined || isFlower(card, flower));
+}
+
+const numbersOf = (c: NumberCard): number[] => (c.alt === undefined ? [c.num] : [c.num, c.alt]);
+
+/** Puts the cards into one way of building a group, with as many as possible as themselves. Null if they don't fit. */
+function fill(o: GroupOption, cards: readonly Card[], flower: number | undefined): { slots: (Card | null)[]; naturals: number } | null {
+  const { type, size } = o.req;
+  const fits = (c: NumberCard, slot: number) => numbersOf(c).some((num) => slotAccepts(o, slot, num, c.suit));
+  if (type !== 'run' && type !== 'colorRun') {
+    let naturals = 0;
+    for (const c of cards) {
+      if (c.kind !== 'num') continue;
+      if (fits(c, 0)) naturals++;
+      else if (!isFlower(c, flower)) return null;
+    }
+    return naturals > 0 ? { slots: cards.slice(), naturals } : null;
+  }
+  const slots = new Array<Card | null>(size).fill(null);
+  // Plain cards have one place each. Then each special card tries every place it could take.
+  const nums = cards.filter((c) => c.kind === 'num').sort((a, b) => Number(isSpecial(a, flower)) - Number(isSpecial(b, flower)));
+  let best: { slots: (Card | null)[]; naturals: number; loose: Card[] } | null = null;
+  const place = (i: number, naturals: number, loose: Card[]) => {
+    if (best && naturals + nums.length - i <= best.naturals) return;
+    if (i === nums.length) { if (naturals > 0) best = { slots: slots.slice(), naturals, loose: loose.slice() }; return; }
+    const c = nums[i];
+    for (let k = 0; k < size; k++) {
+      if (slots[k] || !fits(c, k)) continue;
+      slots[k] = c;
+      place(i + 1, naturals + 1, loose);
+      slots[k] = null;
+    }
+    if (isFlower(c, flower)) place(i + 1, naturals, [...loose, c]);
+  };
+  place(0, 0, []);
+  if (!best) return null;
+  const found = best as { slots: (Card | null)[]; naturals: number; loose: Card[] };
+  const wilds = [...found.loose, ...cards.filter((c) => c.kind === 'wild')];
+  for (let k = 0; k < size && wilds.length > 0; k++) if (!found.slots[k]) found.slots[k] = wilds.shift()!;
+  return found;
+}
+
+/** checkGroup for cards that include a Twin or the Flower of the Round: any reading of them that works will do. */
+function checkSpecial(req: GroupReq, cards: readonly Card[], runStart: number | undefined, flower: number | undefined): GroupCheck {
+  const fail = (reason: string, partial = false): GroupCheck => ({ ok: false, reason, partial });
+  if (cards.length > req.size) return fail(`This group only takes ${req.size} cards.`);
+  const isRun = req.type === 'run' || req.type === 'colorRun';
+  let best: { o: GroupOption; slots: (Card | null)[]; naturals: number } | null = null;
+  for (const o of groupOptions(req)) {
+    if (isRun && runStart !== undefined && o.value !== runStart) continue;
+    const got = fill(o, cards, flower);
+    // On equal terms a run starts as high as it can, so that spare Wilds go on its high end, as always.
+    if (got && (!best || got.naturals > best.naturals || (isRun && got.naturals === best.naturals && o.value >= best.o.value))) best = { o, ...got };
+  }
+  if (!best) {
+    const plain = cards.map((c): Card => (isFlower(c, flower) ? { id: c.id, kind: 'wild' } : c.kind === 'num' ? { id: c.id, kind: 'num', num: c.num, suit: c.suit } : c));
+    const why = checkGroup(req, plain, runStart);
+    return fail(!why.ok && why.reason ? why.reason : "Those cards don't fit together.");
+  }
+  if (cards.length < req.size) return fail('', true);
+  const { o, slots } = best as { o: GroupOption; slots: (Card | null)[] };
+  const all = slots as Card[];
+  if (req.type === 'set') return { ok: true, num: o.value, cards: all.map((card) => ({ card, num: o.value })) };
+  if (req.type === 'color') return { ok: true, suit: o.suit, cards: all.map((card) => ({ card, suit: o.suit })) };
+  if (req.type === 'colorRun') return { ok: true, num: o.value, suit: o.suit, cards: all.map((card, k) => ({ card, num: o.value + k, suit: o.suit })) };
+  if (req.type === 'run') return { ok: true, num: o.value, cards: all.map((card, k) => ({ card, num: o.value + k })) };
+  return { ok: true, cards: all.map((card) => ({ card })) };
+}
+
+/** Every plain card a special card can be read as, itself first. */
+function readings(card: NumberCard, flower: number | undefined): Card[] {
+  const out: Card[] = numbersOf(card).map((num) => ({ id: card.id, kind: 'num', num, suit: card.suit }));
+  if (isFlower(card, flower)) out.push({ id: card.id, kind: 'wild' });
+  return out;
+}
+
 export type HitCheck = { ok: true; ends: ('low' | 'high')[] } | { ok: false; reason: string };
 
 /** Whether a card can join a laid group, and for runs which ends it can go on. */
-export function checkHit(group: LaidGroup, card: Card): HitCheck {
+export function checkHit(group: LaidGroup, card: Card, flower?: number): HitCheck {
   if (card.kind === 'skip') return { ok: false, reason: "Skips can't be used to hit." };
+  if (card.kind === 'reverse' || card.kind === 'magpie') return { ok: false, reason: `${card.kind === 'reverse' ? 'Reverses' : 'Magpies'} can't be used to hit.` };
+  if (card.kind === 'num' && isSpecial(card, flower)) {
+    const checks = readings(card, flower).map((c) => checkHit(group, c));
+    const ends = new Set(checks.flatMap((c) => (c.ok ? c.ends : [])));
+    return checks.some((c) => c.ok) ? { ok: true, ends: [...ends] } : checks[0];
+  }
   if (group.type === 'set') {
     if (card.kind === 'wild' || card.num === group.num) return { ok: true, ends: [] };
     return { ok: false, reason: `That Set is all ${group.num}s.` };
@@ -510,7 +612,9 @@ type Spec = { type: GroupType; size: number; value: number };
  * Finds a valid assignment of a hand to a phase's groups, using as few Wilds as possible.
  * Used by the Suggest button and by the bots, so it reads nothing but the hand it is given.
  */
-export function findArrangement(hand: readonly Card[], phase: number): GroupPlan[] | null {
+export function findArrangement(hand: readonly Card[], phase: number, flower?: number): GroupPlan[] | null {
+  const special = hand.filter((c): c is NumberCard => c.kind === 'num' && isSpecial(c, flower));
+  if (special.length > 0) return findSpecialArrangement(hand, phase, flower, special);
   const reqs = PHASES[phase];
   if (isMoonlitPhase(phase)) return findMoonlitArrangement(hand, reqs);
   const wilds = hand.filter((c) => c.kind === 'wild');
@@ -563,4 +667,44 @@ export function findArrangement(hand: readonly Card[], phase: number): GroupPlan
   };
   search(0, naturals, wilds.length, []);
   return best ? (best as { plan: GroupPlan[] }).plan : null;
+}
+
+/** The Wilds in this group that a card from a hand is the exact match for, under Wild Swap. */
+export function swapsFor(group: LaidGroup, card: Card): number[] {
+  if (card.kind !== 'num' || (group.type !== 'set' && group.type !== 'run' && group.type !== 'colorRun')) return [];
+  return group.cards
+    .filter((p) => p.card.kind === 'wild' && (p.num === card.num || (card.alt !== undefined && p.num === card.alt)) && (group.type !== 'colorRun' || p.suit === card.suit))
+    .map((p) => p.card.id);
+}
+
+/**
+ * Tries the hand with its Twins and flower cards read each way, until one reading holds the phase. Flower cards are
+ * spent as Wilds first, which keeps real Wilds in hand, and as themselves only where a group has no other real card.
+ */
+function findSpecialArrangement(hand: readonly Card[], phase: number, flower: number | undefined, special: readonly NumberCard[]): GroupPlan[] | null {
+  const flowers = special.filter((c) => isFlower(c, flower));
+  const twins = special.filter((c) => !isFlower(c, flower));
+  const plain = hand.filter((c) => !isSpecial(c, flower));
+  // Which flower cards count as themselves: none, then one, then more.
+  const masks = Array.from({ length: 1 << Math.min(flowers.length, 5) }, (_, m) => m)
+    .sort((a, b) => a.toString(2).split('1').length - b.toString(2).split('1').length);
+  // Two flower cards with the same numbers and color are interchangeable, and so are any two in a plain Run or Set.
+  const tried = new Set<string>();
+  for (const mask of masks) {
+    const asWild: Card[] = [];
+    const asSelf: Card[] = [];
+    flowers.forEach((c, i) => {
+      if ((mask >> i) & 1) asSelf.push({ id: c.id, kind: 'num', num: c.alt === flower ? c.alt! : c.num, suit: c.suit });
+      else asWild.push({ id: c.id, kind: 'wild' });
+    });
+    const key = asSelf.map((c) => (c.kind === 'num' ? `${c.num}${c.suit}` : '')).sort().join();
+    if (tried.has(key)) continue;
+    tried.add(key);
+    for (let t = 0; t < 1 << twins.length; t++) {
+      const read = twins.map((c, i): Card => ({ id: c.id, kind: 'num', num: (t >> i) & 1 ? c.alt! : c.num, suit: c.suit }));
+      const plan = findArrangement([...asWild, ...plain, ...asSelf, ...read], phase);
+      if (plan) return plan;
+    }
+  }
+  return null;
 }

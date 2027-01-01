@@ -1,5 +1,5 @@
 // All vector art, drawn in code: icons, suit symbols, card faces and backs, table decor.
-import { cardLabel } from '../engine/cards.ts';
+import { cardLabel, isFlower } from '../engine/cards.ts';
 import type { Card, Suit } from '../engine/types.ts';
 import { BOTS } from '../content.ts';
 import type { BotId } from '../bots/profiles.ts';
@@ -47,6 +47,21 @@ const ICONS: Record<string, string> = {
   wave: path('M2 9q2.500-3.500 5 0t5 0 5 0 5 0M2 15q2.500-3.500 5 0t5 0 5 0 5 0', STROKE),
   current: path('M20 7H8a4 4 0 0 0 0 8h9M9 3 5 7l4 4M13 19l4-4-4-4', STROKE),
   arrowUp: path('M12 19V5M6 11l6-6 6 6', STROKE),
+  /* The new Tower. */
+  petal: path('M12 2.500c5 4 7.500 8 7.500 12a7.500 7.500 0 0 1-15 0c0-4 2.500-8 7.500-12Z', 'fill="#E8789A" stroke="#A32C57" stroke-width="1.400"') + path('M12 8c-1.500 3-1.800 6-.8 9.500', 'fill="none" stroke="#FFF1F5" stroke-width="1.400" stroke-linecap="round"'),
+  swap: path('M4 9h13M13 5l4 4-4 4M20 15H7M11 11l-4 4 4 4', STROKE),
+  flower: FLOWER,
+  market: path('M4 9.500V20h16V9.500M3 9.500 5 4h14l2 5.500a2.600 2.600 0 0 1-4.500 1 2.800 2.800 0 0 1-4.500 0 2.800 2.800 0 0 1-4.500 0 2.600 2.600 0 0 1-4.500-1Z', STROKE),
+  moth: path('M12 9c-1.500-4-6-6-9.500-5 0 5 2 8 6 8.500C5.500 13 4.500 15 5 18.500c3.500 0 6-2 7-5.500 1 3.500 3.500 5.500 7 5.500.5-3.500-.5-5.500-3.500-6 4-.5 6-3.500 6-8.500C18 3 13.500 5 12 9Z') + path('M12 8v9M11 7 9.500 4.500M13 7l1.500-2.500', 'fill="none" stroke="currentColor" stroke-width="1.400" stroke-linecap="round"'),
+  prize: SPARKLE,
+  book: path('M12 6.500C10 5 7 4.500 3 5v13c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500V5c-4-.5-7 0-9 1.500ZM12 6.500v13', STROKE),
+  cocoa: path('M5 9h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5ZM16 10.500h1.500a2.500 2.500 0 0 1 0 5H16M8.500 3c-1 1.300 1 2 0 3.500M12.500 3c-1 1.300 1 2 0 3.500', STROKE),
+  turn: path('M19.500 12a7.500 7.500 0 1 1-2.600-5.700M17.500 2.500v4.300h-4.300', STROKE),
+  sprout: path('M12 21v-9M12 13C12 8 8.500 6 4 6c0 5 3.500 7 8 7ZM12 11c0-4 3-6.500 7.500-6.500C19.500 9 16.500 11 12 11Z', STROKE),
+  magpie: path('M3 10.500 7.500 8a5 5 0 0 1 9 1.500c.5 3 2.500 5 5 8.500-4 0-6.500-.5-8.500-1.500C9 16.500 7 14 7 11ZM11 16.500 9.500 20M14 17l-.5 3', STROKE) + '<circle cx="10.300" cy="9.300" r="1.100"/>',
+  twin: path('M9 3.500h7.500A1.500 1.500 0 0 1 18 5v10M5.500 7H13a1.500 1.500 0 0 1 1.500 1.500v11A1.500 1.500 0 0 1 13 21H5.500A1.500 1.500 0 0 1 4 19.500v-11A1.500 1.500 0 0 1 5.500 7Z', STROKE),
+  reverse: path('M4.500 10.500A7.800 7.800 0 0 1 18.500 7.500M19.500 13.500A7.800 7.800 0 0 1 5.500 16.500M18.800 3v4.800h-4.800M5.200 21v-4.800h4.800', STROKE),
+  stairs: path('M3 20h4.500v-4.500H12V11h4.500V6.500H21', STROKE),
 };
 
 export function icon(name: string, cls = ''): string {
@@ -68,17 +83,43 @@ export function suitSvg(suit: Suit, cls = ''): string {
 
 const faceCache = new Map<string, string>();
 
+/** This round's wild number, whose cards wear a petal wherever they're drawn. Set by the table. */
+let blooming: number | undefined;
+export function setBlooming(num: number | undefined): void {
+  blooming = num;
+}
+
+/** What a Seedling looks like so far: a sprout, then a bud, then a flower. */
+function growth(num: number): string {
+  const stem = '<path d="M12 22V11" stroke="#3C7449" stroke-width="2.400" stroke-linecap="round" fill="none"/><path d="M12 18C12 14.500 9 13 5.500 13c0 4 3 5.500 6.500 5ZM12 16c0-3 2.800-4.700 6-4.700 0 3.800-2.700 5.200-6 4.700Z" fill="#5E9A68"/>';
+  const top = num <= 4 ? '' : num <= 8 ? '<path d="M12 12c-3-1.500-4-4.500-2.500-8C11 5 11.500 5 12 3c.5 2 1 2 2.500 1 1.500 3.500.5 6.500-2.500 8Z" fill="#E8789A"/>'
+    : '<g fill="#E8789A"><circle cx="12" cy="3.800" r="2.700"/><circle cx="15.600" cy="6.400" r="2.700"/><circle cx="14.200" cy="10.400" r="2.700"/><circle cx="9.800" cy="10.400" r="2.700"/><circle cx="8.400" cy="6.400" r="2.700"/></g><circle cx="12" cy="7.300" r="2" fill="#FBE2A0"/>';
+  return `<i class="grow-mark" data-stage="${num <= 4 ? 'sprout' : num <= 8 ? 'bud' : 'flower'}"><svg viewBox="0 0 24 24" aria-hidden="true">${num <= 4 ? '<g transform="translate(0 -4)">' : '<g>'}${stem}${top}</g></svg></i>`;
+}
+
+/** Everything about a card that changes how it's drawn. */
+export function faceKey(card: Card): string {
+  const face = card.kind === 'num' ? `${card.suit}${card.num}${card.alt ? `/${card.alt}` : ''}${card.growing ? 'g' : ''}` : card.kind;
+  return isFlower(card, blooming) ? `${face}*` : face;
+}
+
 function faceHtml(card: Card): string {
-  const key = card.kind === 'num' ? `${card.suit}${card.num}` : card.kind;
+  const key = faceKey(card);
   const cached = faceCache.get(key);
   if (cached) return cached;
   let html: string;
   if (card.kind === 'num') {
     const s = suitSvg(card.suit);
-    html = `<i class="wm">${s}</i><span class="idx"><b>${card.num}</b>${s}</span><b class="mid">${card.num}</b><span class="br">${s}</span>`;
+    const n = card.alt ? `${card.num}<i>/</i>${card.alt}` : card.num;
+    html = `<i class="wm">${s}</i><span class="idx"><b>${n}</b>${s}</span><b class="mid">${n}</b><span class="br">${s}</span>`;
+    if (card.growing) html += growth(card.num);
+    if (isFlower(card, blooming)) html += `<i class="bloom-mark">${icon('petal')}</i>`;
   } else if (card.kind === 'wild') {
     const s = `<svg class="suit" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${SPARKLE}</svg>`;
     html = `<i class="sheen"></i><span class="idx"><b>W</b>${s}</span><b class="mid">Wild</b><span class="br">${s}</span>`;
+  } else if (card.kind === 'reverse' || card.kind === 'magpie') {
+    const s = icon(card.kind === 'reverse' ? 'reverse' : 'magpie');
+    html = `<span class="idx">${s}</span><span class="mid">${s}<b>${card.kind === 'reverse' ? 'Reverse' : 'Magpie'}</b></span>`;
   } else {
     const s = `<svg class="suit" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${HOURGLASS}</svg>`;
     html = `<span class="idx">${s}</span><b class="mid">Skip</b><span class="br">${s}</span>`;
@@ -88,7 +129,8 @@ function faceHtml(card: Card): string {
 }
 
 function faceClass(card: Card): string {
-  return card.kind === 'num' ? `s-${card.suit}` : card.kind;
+  if (card.kind !== 'num') return card.kind;
+  return `s-${card.suit}${card.alt ? ' twin' : ''}${card.growing ? ' seedling' : ''}${isFlower(card, blooming) ? ' blooming' : ''}`;
 }
 
 export function cardEl(card: Card, mini = false): HTMLElement {

@@ -33,6 +33,7 @@ export async function dealAnimation(t: Table): Promise<void> {
     let to: Box;
     if (seat === 0) {
       const id = ids[index];
+      if (id === undefined) return;
       to = t.handSpotRect(id);
       sfx('deal', { quiet: 0.8 });
     } else {
@@ -44,9 +45,11 @@ export async function dealAnimation(t: Table): Promise<void> {
   };
   const flights: Promise<void>[] = [];
   const first = (t.game.dealer + 1) % seats;
-  for (let c = 0; c < 10; c++) {
+  // Everyone is dealt ten. A Prize Wild or a kept card can make it eleven.
+  for (let c = 0; c < Math.max(10, ids.length); c++) {
     for (let s = 0; s < seats; s++) {
       const seat = (first + s) % seats;
+      if (c >= 10 && seat > 0) continue;
       flights.push(dealOne(seat, c));
       await pause(DEAL_GAP);
     }
@@ -382,6 +385,14 @@ export async function roundEndMoment(t: Table, result: RoundResult): Promise<voi
       }
     }
     r.counter.textContent = String(total);
+    // Finn's Bubble halves what her hand was worth.
+    if (result.points[r.seat] !== total) {
+      await pause(skipping ? 0 : 220);
+      r.counter.textContent = String(result.points[r.seat]);
+      r.counter.classList.add('halved');
+      sfx('medallion');
+      void animate(r.counter, [{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { ms: 260, ease: SPRING, fill: 'none' });
+    }
   }
   fx('round.medallionFlip');
   for (const r of rows) {

@@ -9,6 +9,7 @@ import { h } from '../dom.ts';
 import { SOFT, SPRING, animate, fx, motion } from '../fx/motion.ts';
 import { confirmSheet, openSheet, type Sheet } from '../overlays.ts';
 import { climbEnded } from '../playlog.ts';
+import type { AscentEnd } from '../../meta/ascent.ts';
 import { ambientLife, track, type AmbientKind } from '../tower/ambient.ts';
 import { ART_W, FLOOR_H, POLE_FOOT, floorHeight, floorLook, loadKit, type TowerKit } from '../tower/art.ts';
 import { heartEl, heartsRow } from '../tower/hearts.ts';
@@ -71,15 +72,21 @@ export async function openTowerHome(then?: (home: HTMLElement) => void): Promise
   if (then) requestAnimationFrame(() => then(home));
 }
 
-export function towerHome(kit: TowerKit): HTMLElement {
-  const save = app.save;
-  const climb = save.tower.climb;
-  const floor = viewFloor();
-  const tier = tierOf(floor);
-  const best = save.tower.best;
-  const guardian = isGuardianFloor(floor);
-  const inProgress = towerMatch() && climb !== null;
+export type TowerScene = {
+  sky: HTMLElement;
+  view: HTMLElement;
+  marker: HTMLElement | null;
+  /** Places the tower between the top bar and the panel, and brings it to life once its pictures are in. */
+  settle: (root: HTMLElement, top: HTMLElement, panel: HTMLElement) => void;
+};
 
+/**
+ * The tower around `floor`, its sky, and the flag at her best floor. Both Towers' home screens stand on this. `extras`
+ * go on the tower itself, in front of everything but the cage.
+ */
+export function towerPicture(kit: TowerKit, floor: number, best: number, extras: (at: { tops: Map<number, number>; height: number }) => HTMLElement[] = () => []): TowerScene {
+  const tier = tierOf(floor);
+  const guardian = isGuardianFloor(floor);
   // The view: floors around the current one, the base below floor 1, the tower fading into the sky at the top.
   const { low, high } = floorsAround(floor);
   const tops = new Map<number, number>();
@@ -101,6 +108,68 @@ export function towerHome(kit: TowerKit): HTMLElement {
     if (best > 0 && n === best) plaque.append(h('i.tw-flag', { 'data-testid': 'best-flag', html: icon('flag') }));
     plaques.append(plaque);
   }
+  art.append(...extras({ tops, height: stripH }));
+
+  const settle = (root: HTMLElement, top: HTMLElement, panel: HTMLElement) => {
+    /** Places the tower so the current floor's window sits about 58% of the way down the view. */
+    const place = () => {
+      const box = view.getBoundingClientRect();
+      if (box.width === 0) return;
+      // The view runs from under the top bar to the top of the panel; the tower carries on behind the panel.
+      const from = top.getBoundingClientRect().bottom - box.top;
+      const to = panel.getBoundingClientRect().top - box.top;
+      const scale = (box.width * 0.62) / ART_W;
+      const look = floorLook(floor, kit);
+      const top0 = tops.get(floor)!;
+      const windowY = top0 + (look.guardian ? 60 : 38);
+      const y = from + (to - from) * 0.58 - windowY * scale;
+      view.style.setProperty('--fade-to', `${Math.max(0, from + (to - from) * 0.12)}px`);
+      Object.assign(art.style, { width: `${ART_W * scale}px`, height: `${stripH * scale}px`, transform: `translate(-50%, ${y}px)` });
+      Object.assign(glow.style, { left: `${(ART_W / 2 + (look.guardian ? 0 : look.x)) * scale}px`, top: `${windowY * scale}px`, width: `${(look.guardian ? 80 : 64) * scale}px`, height: `${(look.guardian ? 92 : 64) * scale}px` });
+      Object.assign(cage.style, { top: `${(windowY - 26) * scale}px`, width: `${44 * scale}px` });
+      for (const p of plaques.children as HTMLCollectionOf<HTMLElement>) {
+        const n = Number(p.dataset.floor);
+        const t = tops.get(n)!;
+        p.style.top = `${y + (t + (isGuardianFloor(n) ? 59 : FLOOR_H / 2)) * scale}px`;
+      }
+    };
+    let stopLife = () => {};
+    requestAnimationFrame(() => {
+      place();
+      window.addEventListener('resize', place);
+      stopLife = ambientLife(life, [...skyLife(tier), 'petals'], tier * 31 + 3, { clouds: SKY_CLOUDS[skyArt(tier)] });
+      if (!motion.reduced) {
+        track(cage.animate([{ transform: 'translate(-50%, 0) rotate(-1.5deg)' }, { transform: 'translate(-50%, -.35rem) rotate(1.5deg)' }, { transform: 'translate(-50%, 0) rotate(-1.5deg)' }], { duration: 3000, iterations: Infinity, easing: 'ease-in-out' }));
+        track(glow.animate([{ opacity: 0.55, transform: 'translate(-50%, -50%) scale(.94)' }, { opacity: 1, transform: 'translate(-50%, -50%) scale(1.06)' }, { opacity: 0.55, transform: 'translate(-50%, -50%) scale(.94)' }], { duration: 2400, iterations: Infinity, easing: 'ease-in-out' }));
+      }
+      app.onLeave = () => { window.removeEventListener('resize', place); stopLife(); };
+    });
+    // The screen opens at once; the tower and its sky follow as soon as they are drawn, together.
+    const opened = performance.now();
+    void Promise.all([
+      prepareTower(floor).then((picture) => {
+        const layers = towerLayers(kit, picture, stripH, floor);
+        // Back to front: the floors, the glow, the vines, the pole and the right bush, the cage.
+        art.prepend(layers.behind);
+        glow.after(...[layers.vines, layers.pole, layers.bush].filter((e) => e !== null));
+        appear(art, opened);
+      }).catch(() => undefined),
+      ...[sky, ...cage.querySelectorAll('img')].map((i) => i.decode().catch(() => undefined)),
+    ]).then(() => { appear(sky, opened); root.classList.add('ready'); });
+  };
+  return { sky, view, marker, settle };
+}
+
+export function towerHome(kit: TowerKit): HTMLElement {
+  const save = app.save;
+  const climb = save.tower.climb;
+  const floor = viewFloor();
+  const tier = tierOf(floor);
+  const best = save.tower.best;
+  const guardian = isGuardianFloor(floor);
+  const inProgress = towerMatch() && climb !== null;
+
+  const { sky, view, marker, settle } = towerPicture(kit, floor, best);
 
   // The panel.
   const status = (() => {
@@ -157,64 +226,27 @@ export function towerHome(kit: TowerKit): HTMLElement {
   }
   function confirmEnd(): void {
     const n = save.tower.climb!.floor;
-    // The run-over's tower is drawn while she reads the sheet, so ending the climb never waits on it.
-    void prepareRunOver().catch(() => undefined);
-    const s = confirmSheet('End this climb?', `Your climb will end on Floor ${n}. Your best floor is kept.`, 'End climb', () => {
-      const end = endClimb(save);
-      persist();
-      climbEnded(end);
+    askToEnd(`Your climb will end on Floor ${n}. Your best floor is kept.`, () => endClimb(save), (end) => {
       fx('tower.climbEnded');
       runOver(end);
-    }, 'Keep climbing');
-    s.el.querySelector('[data-testid="confirm-ok"]')?.classList.add('danger');
+    });
   }
 
-  /** Places the tower so the current floor's window sits about 58% of the way down the view. */
-  const place = () => {
-    const box = view.getBoundingClientRect();
-    if (box.width === 0) return;
-    // The view runs from under the top bar to the top of the panel; the tower carries on behind the panel.
-    const from = top.getBoundingClientRect().bottom - box.top;
-    const to = panel.getBoundingClientRect().top - box.top;
-    const scale = (box.width * 0.62) / ART_W;
-    const look = floorLook(floor, kit);
-    const top0 = tops.get(floor)!;
-    const windowY = top0 + (look.guardian ? 60 : 38);
-    const y = from + (to - from) * 0.58 - windowY * scale;
-    view.style.setProperty('--fade-to', `${Math.max(0, from + (to - from) * 0.12)}px`);
-    Object.assign(art.style, { width: `${ART_W * scale}px`, height: `${stripH * scale}px`, transform: `translate(-50%, ${y}px)` });
-    Object.assign(glow.style, { left: `${(ART_W / 2 + (look.guardian ? 0 : look.x)) * scale}px`, top: `${windowY * scale}px`, width: `${(look.guardian ? 80 : 64) * scale}px`, height: `${(look.guardian ? 92 : 64) * scale}px` });
-    Object.assign(cage.style, { top: `${(windowY - 26) * scale}px`, width: `${44 * scale}px` });
-    for (const p of plaques.children as HTMLCollectionOf<HTMLElement>) {
-      const n = Number(p.dataset.floor);
-      const t = tops.get(n)!;
-      p.style.top = `${y + (t + (isGuardianFloor(n) ? 59 : FLOOR_H / 2)) * scale}px`;
-    }
-  };
-  let stopLife = () => {};
-  requestAnimationFrame(() => {
-    place();
-    window.addEventListener('resize', place);
-    stopLife = ambientLife(life, [...skyLife(tier), 'petals'], tier * 31 + 3, { clouds: SKY_CLOUDS[skyArt(tier)] });
-    if (!motion.reduced) {
-      track(cage.animate([{ transform: 'translate(-50%, 0) rotate(-1.5deg)' }, { transform: 'translate(-50%, -.35rem) rotate(1.5deg)' }, { transform: 'translate(-50%, 0) rotate(-1.5deg)' }], { duration: 3000, iterations: Infinity, easing: 'ease-in-out' }));
-      track(glow.animate([{ opacity: 0.55, transform: 'translate(-50%, -50%) scale(.94)' }, { opacity: 1, transform: 'translate(-50%, -50%) scale(1.06)' }, { opacity: 0.55, transform: 'translate(-50%, -50%) scale(.94)' }], { duration: 2400, iterations: Infinity, easing: 'ease-in-out' }));
-    }
-    app.onLeave = () => { window.removeEventListener('resize', place); stopLife(); };
-  });
-  // The screen opens at once; the tower and its sky follow as soon as they are drawn, together.
-  const opened = performance.now();
-  void Promise.all([
-    prepareTower(floor).then((picture) => {
-      const layers = towerLayers(kit, picture, stripH, floor);
-      // Back to front: the floors, the glow, the vines, the pole and the right bush, the cage.
-      art.prepend(layers.behind);
-      glow.after(...[layers.vines, layers.pole, layers.bush].filter((e) => e !== null));
-      appear(art, opened);
-    }).catch(() => undefined),
-    ...[sky, ...cage.querySelectorAll('img')].map((i) => i.decode().catch(() => undefined)),
-  ]).then(() => { appear(sky, opened); root.classList.add('ready'); });
+  settle(root, top, panel);
   return root;
+}
+
+/** Asks before ending a climb, in either Tower, then ends it and shows how it went. */
+export function askToEnd<E extends ClimbEnd | AscentEnd>(text: string, finish: () => E, then: (end: E) => void): void {
+  // The run-over's tower is drawn while she reads the sheet, so ending the climb never waits on it.
+  void prepareRunOver().catch(() => undefined);
+  const s = confirmSheet('End this climb?', text, 'End climb', () => {
+    const end = finish();
+    persist();
+    climbEnded(end);
+    then(end);
+  }, 'Keep climbing');
+  s.el.querySelector('[data-testid="confirm-ok"]')?.classList.add('danger');
 }
 
 /* ---------- The floor intro sheet ---------- */
@@ -264,7 +296,7 @@ export function openFloorIntro(home: HTMLElement): void {
 }
 
 /** About 1.6 s: three face-down cards fly in one after another, then turn over in order with a chime and a glow. */
-async function dealCards(cards: HTMLElement[]): Promise<void> {
+export async function dealCards(cards: HTMLElement[]): Promise<void> {
   fx('tower.deal');
   if (motion.reduced) { for (const c of cards) c.classList.add('up'); return; }
   sfx('towerDeal');

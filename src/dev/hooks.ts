@@ -15,6 +15,11 @@ import { drawAttempt, freshRun } from '../meta/tower.ts';
 import type { TowerAttempt } from '../meta/save.ts';
 import { freezeAmbientForTests } from '../ui/tower/ambient.ts';
 import { openTowerHome } from '../ui/screens/tower.ts';
+import { ascentOf, type AscentProgress, type AscentSet } from '../meta/save.ts';
+import { currentTry, startAscent } from '../meta/ascent.ts';
+import { openAscentHome, startAscentFloor } from '../ui/screens/ascent.ts';
+import { ascentRunOver, openOffer } from '../ui/screens/ascent-end.ts';
+import { openStall } from '../ui/screens/stall.ts';
 import { prepareRunOver, runOver } from '../ui/screens/tower-end.ts';
 import * as liftScenes from '../ui/tower/scenes.ts';
 import { towerArtPng } from '../ui/tower/paint.ts';
@@ -42,8 +47,10 @@ function autoStep(): void {
   autoTimer = window.setTimeout(autoStep, 4);
   if (tapId('coach-skip')) return;
   if (tapId('reveal') || tapId('reveal-charm')) return;
-  if (q('[data-testid="continue"]') || q('[data-testid="back-map"]') || q('[data-testid="floor-result"]')) { autoOn = false; return; }
+  if (q('[data-testid="continue"]') || q('[data-testid="back-map"]') || q('[data-testid="floor-result"]') || q('[data-testid="ascent-result"]')) { autoOn = false; return; }
   const t = activeTable;
+  // A new card's first explanation waits for her to close it, in the middle of a move.
+  if (tapId('teach-ok')) return;
   if (!t || t.animatingBot) return;
   if (t.busy > 0) return;
   if (tapId('next-round')) return;
@@ -61,13 +68,19 @@ function autoStep(): void {
     open?.click();
     return;
   }
+  const lily = q('[data-testid="lily-picker"]');
+  if (lily) {
+    const pick = decide('hoot', observe(t.game, 0), dice);
+    if (pick.type === 'lilyPick') { autoTrace.push('lilyPick'); tapId(`pick-${pick.cardId}`); }
+    return;
+  }
   if (document.querySelector('.sheet')) return;
   const action = decide('hoot', observe(t.game, 0), dice);
   autoTrace.push(action.type);
   const clickCard = (id: number) => (t.handEls.get(id) as HTMLElement | undefined)?.click();
   switch (action.type) {
     case 'draw':
-      (action.source === 'pile' ? t.drawEl : action.source === 'under' ? t.underEl! : t.discardEl).click();
+      (action.source === 'stall' ? t.twists.stall.find((el) => el.dataset.card === String(action.cardId))! : action.source === 'pile' ? t.drawEl : action.source === 'under' ? t.underEl! : t.discardEl).click();
       break;
     case 'layDown':
       t.selected = [];
@@ -85,6 +98,20 @@ function autoStep(): void {
       clickCard(action.cardId);
       (q(`[data-group-id="${action.groupId}"]`) as HTMLElement | null)?.click();
       break;
+    case 'magpie':
+      for (const id of [...t.selected]) clickCard(id);
+      clickCard(action.cardId);
+      t.primaryBtn.click();
+      tapId(`pick-${action.takeId}`);
+      break;
+    case 'swapWild': {
+      for (const id of [...t.selected]) clickCard(id);
+      clickCard(action.cardId);
+      const wild = q(`.laid [data-card-id="${action.wildId}"]`)!;
+      const r = wild.getBoundingClientRect();
+      wild.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+      break;
+    }
     case 'pass':
       for (const id of [...t.selected]) clickCard(id);
       clickCard(action.cardId);
@@ -164,6 +191,29 @@ export function installDevHooks(): void {
       persist();
     },
     towerHome: () => openTowerHome(),
+    /**
+     * Sets up the new Tower for a test. `progress` and `climb` are laid over what's there, `set` over the ten floors
+     * under way, and `seed` fixes the next try's phases and deal. Everything is explained already unless `taught` says not.
+     */
+    ascentSet(opts: { progress?: Partial<AscentProgress>; climb?: Partial<NonNullable<AscentProgress['climb']>> | null; set?: Partial<AscentSet>; seed?: string; phases?: number[] }) {
+      const a = ascentOf(app.save);
+      a.taught = ['reverse', 'twin', 'seedling', 'magpie', 'swap-tap'];
+      Object.assign(a, opts.progress ?? {});
+      if (opts.climb === null) a.climb = null;
+      else if (opts.climb || opts.set || opts.seed || opts.phases) {
+        const c = a.climb ?? startAscent(app.save, 'cd'.repeat(16));
+        Object.assign(c, opts.climb ?? {});
+        Object.assign(c.set, { shown: true }, opts.set ?? {});
+        c.attempt = null;
+        if (opts.seed || opts.phases) { currentTry(app.save, opts.seed ?? 'ab'.repeat(16)); if (opts.phases) c.attempt!.phases = opts.phases; }
+      }
+      persist();
+    },
+    ascentHome: () => openAscentHome(),
+    ascentFloor: () => startAscentFloor(),
+    ascentStall: () => openStall(),
+    ascentOffer: () => new Promise<void>((resolve) => openOffer(resolve)),
+    ascentRunOver: (end: Parameters<typeof ascentRunOver>[0]) => ascentRunOver(end),
     /** Ends the Tower floor at the table now, won or lost, through the real end of the match. */
     forceFloor(won: boolean) {
       const t = activeTable!;

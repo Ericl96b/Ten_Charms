@@ -1,5 +1,5 @@
 // Shared hand evaluation. Everything here works from a hand and public counts only.
-import { PHASES, forEachCombo, groupOptions, isMoonlitPhase, matchSlots, type Card, type GroupOption, type GroupReq, type NaturalCard, type Observation, type Suit } from './rules.ts';
+import { PHASES, forEachCombo, groupOptions, isFlower, isMoonlitPhase, matchSlots, packetCards, type Card, type GroupOption, type GroupReq, type NaturalCard, type Observation, type Suit, type Twists } from './rules.ts';
 
 const SUIT_INDEX: Record<Suit, number> = { rose: 0, moss: 1, moonstone: 2, honey: 3 };
 const SUIT_LIST: Suit[] = ['rose', 'moss', 'moonstone', 'honey'];
@@ -13,7 +13,7 @@ export function tally(hand: readonly Card[]): Tally {
   for (const c of hand) {
     if (c.kind === 'wild') t.wild++;
     else if (c.kind === 'skip') t.skip++;
-    else { t.num[c.num]++; t.suit[SUIT_INDEX[c.suit]]++; t.cell[cellOf(c.num, c.suit)]++; }
+    else if (c.kind === 'num') { t.num[c.num]++; t.suit[SUIT_INDEX[c.suit]]++; t.cell[cellOf(c.num, c.suit)]++; }
   }
   return t;
 }
@@ -22,12 +22,43 @@ export function tally(hand: readonly Card[]): Tally {
 export type Unseen = { num: Int8Array; suit: Int16Array; cell: Int8Array; wild: number; total: number };
 
 /** The baseline only discounts its own hand. */
-export function simpleUnseen(hand: readonly Card[]): Unseen {
+export function simpleUnseen(hand: readonly Card[], twists?: Twists): Unseen {
+  if (twists) return discount(wholeDeck(twists), hand, twists);
   const t = tally(hand);
   const u: Unseen = { num: new Int8Array(14), suit: new Int16Array(4), cell: new Int8Array(48), wild: 8 - t.wild, total: 0 };
   for (let n = 1; n <= 12; n++) u.num[n] = 8 - t.num[n];
   for (let s = 0; s < 4; s++) u.suit[s] = 24 - t.suit[s];
   for (let i = 0; i < 48; i++) u.cell[i] = 2 - t.cell[i];
+  return u;
+}
+
+/** What's in the deck with the packets planted, counting this round's flower cards as the Wilds they are. */
+function wholeDeck(twists: Twists): Unseen {
+  const u = simpleUnseen([]);
+  for (const c of twists.packets.flatMap(packetCards)) {
+    if (c.kind !== 'num') continue;
+    u.suit[SUIT_INDEX[c.suit]]++;
+    for (const num of c.alt === undefined ? [c.num] : [c.num, c.alt]) { u.num[num]++; u.cell[cellOf(num, c.suit)]++; }
+  }
+  const f = twists.flower;
+  if (f !== undefined) {
+    u.wild += u.num[f];
+    u.num[f] = 0;
+    for (const s of SUIT_LIST) { u.suit[SUIT_INDEX[s]] -= u.cell[cellOf(f, s)]; u.cell[cellOf(f, s)] = 0; }
+  }
+  return u;
+}
+
+/** Takes seen cards off the count. A Seedling can show up under any number, so nothing drops below zero. */
+function discount(u: Unseen, seen: readonly Card[], twists: Twists): Unseen {
+  const less = (counts: Int8Array | Int16Array, i: number) => { if (counts[i] > 0) counts[i]--; };
+  for (const c of seen) {
+    if (c.kind === 'wild' || isFlower(c, twists.flower)) u.wild = Math.max(0, u.wild - 1);
+    else if (c.kind === 'num') {
+      less(u.suit, SUIT_INDEX[c.suit]);
+      for (const num of c.alt === undefined ? [c.num] : [c.num, c.alt]) { less(u.num, num); less(u.cell, cellOf(num, c.suit)); }
+    }
+  }
   return u;
 }
 
@@ -38,6 +69,7 @@ export function discardsInPile(obs: Observation): Card[] {
     if (h.kind === 'discard') pile.push(h.card);
     // Nearly always the top card; at low tide it can be the one beneath.
     else if (h.kind === 'pickup') { const at = pile.findIndex((c) => c.id === h.card.id); if (at >= 0) pile.splice(at, 1); }
+    else if (h.kind === 'magpie') pile.unshift(h.card);
     else if (h.kind === 'reshuffle') pile.splice(0, Math.max(0, pile.length - 1));
   }
   return pile;
@@ -45,6 +77,14 @@ export function discardsInPile(obs: Observation): Card[] {
 
 /** The trackers also discount every card still visible on the table or in the discard pile. */
 export function trackedUnseen(obs: Observation): Unseen {
+  if (obs.twists) {
+    const { stall, open } = obs.twists;
+    const others = (open ?? []).flatMap((cards, seat) => (seat === obs.seat ? [] : cards));
+    const shown = [...obs.hand, ...obs.groups.flatMap((g) => g.cards.map((p) => p.card)), ...discardsInPile(obs), ...(stall?.cards ?? []), ...others];
+    const all = discount(wholeDeck(obs.twists), shown, obs.twists);
+    all.total = obs.drawCount;
+    return all;
+  }
   const u = simpleUnseen(obs.hand);
   const see = (c: Card) => {
     if (c.kind === 'wild') u.wild--;
@@ -295,7 +335,7 @@ function adjust(t: Tally, c: Card, by: number): Tally {
   const next: Tally = { num: t.num.slice(), suit: t.suit.slice(), cell: t.cell.slice(), wild: t.wild, skip: t.skip };
   if (c.kind === 'wild') next.wild += by;
   else if (c.kind === 'skip') next.skip += by;
-  else { next.num[c.num] += by; next.suit[SUIT_INDEX[c.suit]] += by; next.cell[cellOf(c.num, c.suit)] += by; }
+  else if (c.kind === 'num') { next.num[c.num] += by; next.suit[SUIT_INDEX[c.suit]] += by; next.cell[cellOf(c.num, c.suit)] += by; }
   return next;
 }
 

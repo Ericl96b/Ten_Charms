@@ -3,6 +3,7 @@ import {
   PHASES, cardPoints, checkHit, findArrangement, handPoints, matchPhases,
   type Action, type Card, type GroupPlan, type LaidGroup, type Observation, type PublicPlayer, type Suit,
 } from './rules.ts';
+import { decideWithTwists } from './twists.ts';
 import { evaluate, plus, simpleUnseen, tally, trackedUnseen, usedCards, without, type Evaluation, type Tally, type Unseen } from './analysis.ts';
 
 export type BotId =
@@ -45,7 +46,7 @@ function groupsFor(obs: Observation, seat: number): LaidGroup[] {
 
 function makeCtx(obs: Observation, rand: () => number, tracked: boolean, odds = false): Ctx {
   const t = tally(obs.hand);
-  const u = tracked ? trackedUnseen(obs) : simpleUnseen(obs.hand);
+  const u = tracked ? trackedUnseen(obs) : simpleUnseen(obs.hand, obs.twists);
   const phase = obs.ownPhase ?? 1;
   return {
     obs, rand, t, u, phase,
@@ -240,8 +241,8 @@ function readsOf(obs: Observation, seat: number, since = 0): Reads {
 /** How much one opponent would like to see this card on the discard pile. */
 function appeal(ctx: Ctx, opp: PublicPlayer, card: Card, since = 0): number {
   const { obs, u } = ctx;
-  if (card.kind === 'skip') return 0;
   if (card.kind === 'wild') return 12;
+  if (card.kind !== 'num') return 0;
   if (opp.laidDown) return canHitTable(card, groupsFor(obs, opp.seat)) ? (nearOut(ctx, opp, 3) ? 9 : 5) : 0;
   const reads = readsOf(obs, opp.seat, since);
   const reqs = opp.phase ? PHASES[opp.phase] : [];
@@ -844,6 +845,13 @@ const PROFILES: Record<BotId, (obs: Observation, rand: () => number) => Action> 
 
 /** A bot's next move. `rand` is the bot's own dice, unconnected to the game's shuffles. */
 export function decide(id: BotId, obs: Observation, rand: () => number): Action {
+  if (!obs.twists) return decidePlain(id, obs, rand);
+  // Too Much Cocoa: wide awake, anyone plays like the sharpest at the table.
+  const mind = obs.twists.awakeSeat === obs.seat ? 'hoot' : id;
+  return decideWithTwists(obs, (view) => decidePlain(mind, view, rand));
+}
+
+function decidePlain(id: BotId, obs: Observation, rand: () => number): Action {
   if (obs.stage === 'choose') return choosePhase(obs);
   if (obs.stage === 'pass') return passCard(obs, rand);
   if (obs.stage === 'draw' && obs.tide) return tideDraw(id, obs, rand);

@@ -1,0 +1,165 @@
+{
+ "schema": 3,
+ "settings": {
+  "music": 0.5,
+  "sfx": 0.8,
+  "botSpeed": "normal",
+  "animSpeed": "normal",
+  "reducedMotion": false,
+  "hints": true,
+  "confirmDiscard": false
+ },
+ "campaign": {
+  "won": [
+   true,
+   true,
+   false,
+   false,
+   false
+  ],
+  "stars": [
+   3,
+   2,
+   0,
+   0,
+   0
+  ],
+  "bestRounds": [
+   9,
+   11,
+   null,
+   null,
+   null
+  ]
+ },
+ "glade": {
+  "winOrder": [],
+  "stars": {},
+  "bestRounds": {},
+  "fogLifted": false,
+  "revealSeen": false,
+  "liftScenePending": false,
+  "lastMap": "garden"
+ },
+ "cove": {
+  "winOrder": [],
+  "stars": {},
+  "bestRounds": {}
+ },
+ "equipped": {
+  "back": "rose-lattice",
+  "cloth": "blush-gingham",
+  "music": "garden-waltz"
+ },
+ "charms": [],
+ "stats": {
+  "played": 0,
+  "won": 0,
+  "streak": 0,
+  "bestStreak": 0,
+  "phases": 0,
+  "fewestRounds": null,
+  "wentOut": 0,
+  "skipsPlayed": 0,
+  "timesSkipped": 0,
+  "wildsUsed": 0,
+  "perBot": {
+   "pip": {
+    "wins": 0,
+    "losses": 0
+   },
+   "marigold": {
+    "wins": 0,
+    "losses": 0
+   },
+   "briar": {
+    "wins": 0,
+    "losses": 0
+   },
+   "hoot": {
+    "wins": 0,
+    "losses": 0
+   },
+   "nightshade": {
+    "wins": 0,
+    "losses": 0
+   },
+   "lumi": {
+    "wins": 0,
+    "losses": 0
+   },
+   "mallow": {
+    "wins": 0,
+    "losses": 0
+   },
+   "velvet": {
+    "wins": 0,
+    "losses": 0
+   },
+   "fennel": {
+    "wins": 0,
+    "losses": 0
+   },
+   "sable": {
+    "wins": 0,
+    "losses": 0
+   },
+   "mossback": {
+    "wins": 0,
+    "losses": 0
+   },
+   "lunaria": {
+    "wins": 0,
+    "losses": 0
+   },
+   "shelby": {
+    "wins": 0,
+    "losses": 0
+   },
+   "otto": {
+    "wins": 0,
+    "losses": 0
+   },
+   "coral": {
+    "wins": 0,
+    "losses": 0
+   },
+   "finn": {
+    "wins": 0,
+    "losses": 0
+   },
+   "inka": {
+    "wins": 0,
+    "losses": 0
+   },
+   "barnaby": {
+    "wins": 0,
+    "losses": 0
+   },
+   "marisol": {
+    "wins": 0,
+    "losses": 0
+   }
+  }
+ },
+ "tutorial": {
+  "done": false,
+  "seen": []
+ },
+ "install": {
+  "dismissedAt": 0
+ },
+ "backupPrompted": false,
+ "match": null,
+ "tower": {
+  "best": 0,
+  "history": [],
+  "totals": {
+   "climbs": 0,
+   "floorsCleared": 0,
+   "guardiansBeaten": 0
+  },
+  "climb": null,
+  "revealSeen": false
+ }
+}

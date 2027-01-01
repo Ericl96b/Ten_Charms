@@ -1,15 +1,18 @@
 // The Crossroads (TOWER_SPEC.md §2.5): a pink storybook fork, with Mermaid Cove's gate to the north and the Tower on
-// its hill to the east.
+// its hill to the east. The Tower's classic climb is behind a small door beside it, the Secret Stair.
 import { app, persist, show } from '../app.ts';
 import { icon } from '../art.ts';
+import { picture } from '../ascent/parts.ts';
 import { sfx } from '../audio/audio.ts';
 import { h } from '../dom.ts';
 import { SOFT, animate, fx, motion } from '../fx/motion.ts';
 import { ambientLoop } from '../tower/ambient.ts';
 import { SIGN_WORDS, loadKit } from '../tower/art.ts';
 import { appear, pictureEl } from '../tower/paint.ts';
+import { ascentOf } from '../../meta/save.ts';
+import { openAscentHome, prepareAscentHome } from './ascent.ts';
 import { bottomNav, journey, mapMusic, mapTop } from './journey.ts';
-import { openTowerHome, prepareTowerHome } from './tower.ts';
+import { openTowerHome } from './tower.ts';
 
 /** The scene's own size, and where its landmarks are, in its units (measured from the approved art). */
 const SCENE = { w: 390, h: 730 };
@@ -20,13 +23,15 @@ export const LANDMARKS = {
   sign: { l: 76, t: 211, r: 175, b: 297 },
   signpost: { l: 111, t: 376, r: 175, b: 455 },
   tower: { l: 297, t: 89, r: 353, b: 310 },
+  stair: { l: 225, t: 261, r: 295, b: 310 },
 } as const;
 const GAP = 10;
 const EDGE = 16;
 
 export function crossroadsScreen(opts: { pulseEnter?: boolean } = {}): HTMLElement {
   const save = app.save;
-  const best = save.tower.best;
+  const best = save.ascent?.best ?? 0;
+  const classic = save.tower;
   const scene = h('div.xr-scene', { 'data-testid': 'xr-scene' });
   // Back to front: the sky with its still clouds, the moving clouds, and all that stands before them: hills, tower,
   // gate, roads and blank sign boards, with the words written on them here.
@@ -38,9 +43,11 @@ export function crossroadsScreen(opts: { pulseEnter?: boolean } = {}): HTMLEleme
     sign: h('button.xr-spot', { 'data-testid': 'xr-sign', 'aria-label': 'Mermaid Cove sign', onclick: () => map3() }),
     signpost: h('div.xr-mark', { 'data-testid': 'xr-signpost' }),
     tower: h('button.xr-spot', { 'data-testid': 'xr-tower', 'aria-label': 'The Tower', onclick: () => enter() }),
+    stair: h('button.xr-spot.xr-stair', { 'data-testid': 'tower-enter', 'aria-label': classic.climb ? `The Secret Stair, to the classic Tower. Your climb is on Floor ${classic.climb.floor}.` : 'The Secret Stair, to the classic Tower', onclick: () => stair() }, picture('stair'), h('i.xr-lantern')),
   };
-  scene.append(sky, clouds, land, spots.gate, spots.sign, spots.signpost, spots.tower);
-  const enterBtn = h('button.btn.primary.play.xr-enter', { 'data-testid': 'tower-enter', onclick: () => enter(), html: `${icon('play')}<span>Enter</span>` });
+  const tag = h('div.xr-stair-tag', { 'data-testid': 'xr-stair-tag', 'aria-hidden': 'true' }, h('b', null, 'Secret Stair'), classic.climb ? h('small', null, `Floor ${classic.climb.floor} waits`) : null);
+  scene.append(sky, clouds, land, spots.gate, spots.sign, spots.signpost, spots.tower, spots.stair, tag);
+  const enterBtn = h('button.btn.primary.play.xr-enter', { 'data-testid': 'ascent-enter', onclick: () => enter(), html: `${icon('play')}<span>Enter</span>` });
   const card = h('div.xr-card', { 'data-testid': 'tower-card' },
     h('small.kicker', null, 'SIDE QUEST'),
     h('h2.xr-title', null, 'The Tower'),
@@ -62,6 +69,11 @@ export function crossroadsScreen(opts: { pulseEnter?: boolean } = {}): HTMLEleme
   }
   function enter(): void {
     fx('crossroads.enter');
+    void openAscentHome();
+  }
+  function stair(): void {
+    fx('crossroads.stair');
+    sfx('pageTurn');
     void openTowerHome();
   }
 
@@ -84,6 +96,10 @@ export function crossroadsScreen(opts: { pulseEnter?: boolean } = {}): HTMLEleme
       const r = at(LANDMARKS[k as keyof typeof LANDMARKS]);
       Object.assign(el.style, { left: `${r.l}px`, top: `${r.t}px`, width: `${r.r - r.l}px`, height: `${r.b - r.t}px` });
     }
+    // The door's name sits just above it, clear of the tower.
+    const door = at(LANDMARKS.stair);
+    tag.style.left = `${Math.min((door.l + door.r) / 2, at(LANDMARKS.tower).l - tag.offsetWidth / 2 - 2)}px`;
+    tag.style.top = `${door.t - tag.offsetHeight}px`;
     const nav = root.querySelector<HTMLElement>('.bottom-nav')!.getBoundingClientRect();
     const tower = at(LANDMARKS.tower);
     const post = at(LANDMARKS.signpost);
@@ -109,7 +125,7 @@ export function crossroadsScreen(opts: { pulseEnter?: boolean } = {}): HTMLEleme
     root.classList.add('ready');
     for (const el of [sky, clouds, land]) appear(el, opened);
     // The Tower is one tap away: draw it while she looks around.
-    setTimeout(() => { if (root.isConnected) void prepareTowerHome().catch(() => undefined); }, 400);
+    setTimeout(() => { if (root.isConnected) void prepareAscentHome().catch(() => undefined); }, 400);
   });
   requestAnimationFrame(() => {
     place();
@@ -118,8 +134,28 @@ export function crossroadsScreen(opts: { pulseEnter?: boolean } = {}): HTMLEleme
     const stop = ambientLoop({ petals, clouds });
     app.onLeave = () => { window.removeEventListener('resize', place); stop(); };
     if (opts.pulseEnter) pulse(enterBtn);
+    else if ((classic.best > 0 || classic.climb) && !save.ascent?.stairSeen) setTimeout(() => { if (root.isConnected) stairMoment(root, spots.stair); }, 700 * motion.testScale);
   });
   return root;
+}
+
+/** Once only, for someone with a climb or a best floor from before the door: its lantern lights, and it says what's there. */
+function stairMoment(root: HTMLElement, door: HTMLElement): void {
+  ascentOf(app.save).stairSeen = true;
+  persist();
+  fx('crossroads.stairMoment');
+  sfx('fairyTwinkle');
+  door.classList.add('lit');
+  const note = h('div.xr-stair-note', { role: 'status', 'data-testid': 'xr-stair-note' }, 'Your old climb is safe up the Secret Stair.');
+  root.append(note);
+  const at = door.getBoundingClientRect();
+  const box = root.getBoundingClientRect();
+  note.style.top = `${at.bottom - box.top + 8}px`;
+  void animate(note, [{ opacity: 0, transform: 'translateY(.8rem)' }, { opacity: 1, transform: 'none' }], { ms: 400, ease: SOFT });
+  setTimeout(() => {
+    void animate(note, [{ opacity: 1 }, { opacity: 0 }], { ms: 400 }).then(() => note.remove());
+    door.classList.remove('lit');
+  }, 4200);
 }
 
 function remPx(): number {

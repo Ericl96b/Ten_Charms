@@ -3,8 +3,8 @@
 
 export type MatchNote = NoteHead & {
   kind: 'match';
-  mode: 'garden' | 'glade' | 'cove' | 'free' | 'tower';
-  /** Which stop, on a map. Null in Free Play and the Tower. */
+  mode: 'garden' | 'glade' | 'cove' | 'free' | 'tower' | 'ascent';
+  /** Which stop, on a map. Null in Free Play and both Towers. */
   stop: string | null;
   variant: string;
   opponents: string[];
@@ -20,6 +20,11 @@ export type MatchNote = NoteHead & {
   complete: boolean;
   each: RoundNote[];
   tower?: { climb: string; floor: number; attempt: number | null; phases: number[]; guardian: string | null; heartsBefore: number; heartsAfter: number };
+  /** The new Tower's floor. `tower` is the classic one, up the Secret Stair. */
+  ascent?: {
+    climb: string; floor: number; attempt: number | null; phases: number[]; rule: string; guardian: string | null;
+    place: number; cleared: boolean; packets: string[]; medallions: string[]; petals: number; heartsBefore: number; heartsAfter: number;
+  };
   settings: { hints: boolean; bots: 'relaxed' | 'normal' | 'brisk'; anim: 'normal' | 'fast' };
 };
 
@@ -49,11 +54,15 @@ export type ClimbNote = NoteHead & {
   newBest: boolean;
   minutes: number;
   complete: boolean;
+  /** On a climb of the new Tower: what it earned, carried and planted, and the Guardians it beat. */
+  ascent?: { petals: number; medallions: string[]; packets: string[]; beaten: string[] };
 };
 
 export type ProgressNote = NoteHead & {
   kind: 'progress';
   tower: { best: number; climbs: number; cleared: number; guardians: number; /** [floor, when it ended, in seconds] */ history: [number, number][] };
+  /** The same for the new Tower, once it has been climbed. */
+  ascent?: { best: number; climbs: number; cleared: number; guardians: number; petals: number; history: [number, number][] };
   stats: { played: number; won: number; streak: number; bestStreak: number; phases: number; fewestRounds: number | null; wentOut: number; skipsPlayed: number; timesSkipped: number; wildsUsed: number };
   /** Wins and losses against each opponent played. */
   bots: Record<string, [number, number]>;
@@ -114,6 +123,8 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 export const CODE = /^[A-Z]{4}-\d{4}$/;
 const uuid = text(UUID);
 const bot = text(/^[a-z]{2,12}$/);
+/** The name of a rule, a medallion or a kind of card. */
+const word = text(/^[a-z]{2,12}$/);
 const stop = text(/^([1-5]|[a-z][1-3])$/);
 const STOP_KEY = /^([1-5]|[a-z][1-3])$/;
 const phase = whole(1, 99);
@@ -128,7 +139,7 @@ const SHAPES: Record<Note['kind'], Check> = {
   match: shape({
     ...HEAD,
     kind: oneOf('match'),
-    mode: oneOf('garden', 'glade', 'cove', 'free', 'tower'),
+    mode: oneOf('garden', 'glade', 'cove', 'free', 'tower', 'ascent'),
     stop: orNull(stop),
     variant: text(/^[a-zA-Z]{1,12}$/),
     opponents: list(bot, 1, 7),
@@ -147,17 +158,24 @@ const SHAPES: Record<Note['kind'], Check> = {
       climb: uuid, floor: whole(1, 100_000), attempt: orNull(whole(1, 1000)), phases: list(phase, 1, 10), guardian: orNull(bot),
       heartsBefore: whole(0, 10), heartsAfter: whole(0, 10),
     }),
+    'ascent?': shape({
+      climb: uuid, floor: whole(1, 100_000), attempt: orNull(whole(1, 1000)), phases: list(phase, 1, 10), rule: word, guardian: orNull(bot),
+      place: whole(1, 8), cleared: flag, packets: list(word, 0, 10), medallions: list(word, 0, 10), petals: whole(0, 1000),
+      heartsBefore: whole(0, 10), heartsAfter: whole(0, 10),
+    }),
     settings: shape({ hints: flag, bots: oneOf('relaxed', 'normal', 'brisk'), anim: oneOf('normal', 'fast') }),
   }),
   climb: shape({
     ...HEAD,
     kind: oneOf('climb'), climb: uuid, floor: whole(1, 100_000), ended: oneOf('hearts', 'choice'), cleared: count, phases: count, guardians: count,
     newBest: flag, minutes, complete: flag,
+    'ascent?': shape({ petals: count, medallions: list(word, 0, 10), packets: list(word, 0, 10), beaten: list(bot, 0, 1000) }),
   }),
   progress: shape({
     ...HEAD,
     kind: oneOf('progress'),
     tower: shape({ best: count, climbs: count, cleared: count, guardians: count, history: list(list(whole(0, 9_999_999_999), 2, 2), 0, 50) }),
+    'ascent?': shape({ best: count, climbs: count, cleared: count, guardians: count, petals: count, history: list(list(whole(0, 9_999_999_999), 2, 2), 0, 50) }),
     stats: shape({
       played: count, won: count, streak: count, bestStreak: count, phases: count, fewestRounds: orNull(count), wentOut: count,
       skipsPlayed: count, timesSkipped: count, wildsUsed: count,

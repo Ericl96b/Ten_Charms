@@ -1,16 +1,17 @@
 // The game table: drives the rules engine from taps and bot decisions, and keeps the screen in step.
 import { decide, type BotId } from '../../bots/profiles.ts';
 import { simpleUnseen, tally, evaluate, usedCards } from '../../bots/analysis.ts';
+import { plainOwnHand } from '../../bots/twists.ts';
 import { BOTS, LINES, type LineTrigger } from '../../content.ts';
-import { eligibleSkipTargets, nextRound, openDiscards, step } from '../../engine/game.ts';
+import { eligibleSkipTargets, magpieChoices, nextRound, nextSeat, openDiscards, step } from '../../engine/game.ts';
 import { observe } from '../../engine/observation.ts';
-import { PHASES, checkGroup, checkHit, displayPhase, findArrangement, groupLabel, matchPhases, phaseText } from '../../engine/phases.ts';
+import { PHASES, checkGroup, checkHit, displayPhase, findArrangement, groupLabel, matchPhases, phaseFor, phaseText } from '../../engine/phases.ts';
 import { createRng } from '../../engine/rng.ts';
 import type { Action, Card, GameEvent, GameState, LaidGroup } from '../../engine/types.ts';
 import { applyEvents, finishMatch, type MatchSummary } from '../../meta/progress.ts';
 import type { SavedMatch } from '../../meta/save.ts';
 import { app, persist, show } from '../app.ts';
-import { backEl, candleSvg, cardEl, garlandSvg, icon, portraitEl, preloadWinArt, setExpression, teacupSvg, type Expression } from '../art.ts';
+import { backEl, candleSvg, cardEl, faceKey, garlandSvg, icon, portraitEl, preloadWinArt, setExpression, teacupSvg, type Expression } from '../art.ts';
 import { setTension, sfx } from '../audio/audio.ts';
 import { clear, h, rectOf, wait } from '../dom.ts';
 import { SPRING, animate, burst, center, finishAll, fx, motion, pause, rollNumber, setFxLayer, setRate } from '../fx/motion.ts';
@@ -23,9 +24,13 @@ import { currentMoment, showTide, tideMeter, tideMoment, tideWater } from './tid
 import { reviewSheet, historySheet, showRoundEnd, showMatchEnd } from '../screens/end.ts';
 import { howToPlay } from '../screens/howto.ts';
 import { settingsScreen } from '../screens/settings.ts';
-import { isLunariaBoss, isMarisolBoss, journey, mapMusic, towerGuardian } from '../screens/journey.ts';
+import { ascentGuardian, isLunariaBoss, isMarisolBoss, journey, mapMusic, towerGuardian } from '../screens/journey.ts';
+import { ascentResult } from '../screens/ascent-end.ts';
 import { towerResult } from '../screens/tower-end.ts';
 import { Tutorial } from './tutorial.ts';
+import { Twists } from './twists.ts';
+
+type DrawSource = 'pile' | 'discard' | 'under' | 'stall';
 
 const SPEED: Record<string, [number, number]> = { relaxed: [1600, 2400], normal: [900, 1400], brisk: [400, 700] };
 const IDLE_BREATH_MS = 3000;
@@ -70,6 +75,8 @@ export class Table {
   lastActive = -1;
   lastTouch = Date.now();
   tutorial: Tutorial;
+  /** The new Tower's rules, cards and medallions. Idle at any other table. */
+  twists: Twists;
   /** Set while a celebration can be tapped through. */
   celebrating = false;
   ambientStop: (() => void) | null = null;
@@ -90,6 +97,7 @@ export class Table {
       this.botDice = Math.random;
     }
     this.tutorial = new Tutorial(this);
+    this.twists = new Twists(this);
     activeTable = this;
   }
 
@@ -97,6 +105,10 @@ export class Table {
   get fogged(): boolean { return this.game.rules?.fog === true; }
   /** The seat under the Thorned Crown, if any. */
   get crownSeat(): number | undefined { return this.game.rules?.crownSeat; }
+  /** This round's extra wild number, if there is one. */
+  get flower(): number | undefined { return this.game.flowerNum; }
+  /** Her phase as she has to fill it: Otto's Raft shortens its Runs. */
+  get ownPhase(): number | null { return this.me.phase === null ? null : phaseFor(this.game.rules, 0, this.me.phase); }
 
   /* ---------- Building the screen ---------- */
 
@@ -105,14 +117,15 @@ export class Table {
     preloadWinArt();
     const opponents = m.lineup.length;
     this.root = h('div.screen.table-screen', {
-      'data-screen': 'table', 'data-cloth': m.boss ? 'midnight-garden' : m.cloth, 'data-back': m.back,
-      class: `${m.boss ? 'boss' : ''} ${isLunariaBoss(m) ? 'lunaria-boss' : ''} ${isMarisolBoss(m) ? 'marisol-boss' : ''} ${m.game.tide ? 'tidal' : ''} ${this.fogged ? 'fogged' : ''} ${opponents === 1 ? 'duel' : ''} ${opponents > 3 ? 'crowded' : ''}`,
+      'data-screen': 'table', 'data-cloth': m.boss ? 'midnight-garden' : ascentGuardian(m) === 'marisol' ? 'tide-pool' : m.cloth, 'data-back': m.back,
+      class: `${m.boss ? 'boss' : ''} ${isLunariaBoss(m) ? 'lunaria-boss' : ''} ${isMarisolBoss(m) ? 'marisol-boss' : ''} ${m.game.tide ? 'tidal' : ''} ${this.fogged ? 'fogged' : ''} ${opponents === 1 ? 'duel' : ''} ${opponents > 3 ? 'crowded' : ''} ${this.twists.classes()}`,
     });
     const garland = h('div.garland', { html: garlandSvg() });
     const menuBtn = h('button.round-btn', { 'aria-label': 'Menu', html: icon('menu'), onclick: () => this.pauseMenu(), 'data-testid': 'menu' });
     const eyeBtn = h('button.round-btn', { 'aria-label': 'Review last round', html: icon('eye'), onclick: () => this.reviewLast(), 'data-testid': 'review' });
     this.pill = h('div.pill', { 'data-testid': 'round-pill' });
-    const topbar = h('div.topbar', null, menuBtn, this.pill, eyeBtn);
+    const tray = this.twists.trayButton();
+    const topbar = h('div.topbar', null, menuBtn, this.pill, tray ? h('div.topbar-end', null, tray, eyeBtn) : eyeBtn);
 
     const opps = h('div.opps', { 'data-testid': 'opponents' });
     m.lineup.forEach((bot, i) => {
@@ -141,22 +154,27 @@ export class Table {
     const drawStack = h('div.pile-wrap', null, this.drawEl, h('span.pile-label', null, 'Draw · ', this.drawCount));
     this.discardEl = h('button.pile.discard', { 'aria-label': 'Discard pile', 'data-testid': 'discard-pile' });
     const discardStack = h('div.pile-wrap', null, this.discardEl, h('span.pile-label', null, 'Discard'));
-    if (m.game.tide) {
+    const stall = this.twists.stallEls();
+    if (m.game.tide) this.tideEl = tideMeter(this);
+    if (m.game.tide && !stall) {
       this.underEl = h('button.pile.discard.second', { 'aria-label': 'Second discard', 'data-testid': 'under-pile' });
-      this.tideEl = tideMeter(this);
     }
     const discards = this.underEl
       ? h('div.tide-pool', null, discardStack, h('div.pile-wrap', null, this.underEl, h('span.pile-label', null, 'Second')), tideWater())
       : discardStack;
+    // In the market the tide comes in over the stall, where the drawing is done.
+    const market = stall && (this.tideEl ? h('div.tide-pool', null, stall, tideWater()) : stall);
+    const tokens = this.twists.tokens();
     this.laidEl = h('div.laid', { 'data-testid': 'laid' });
     this.clothEl = h('div.cloth', { 'data-testid': 'cloth' },
       h('div.stitch'),
       this.ribbon,
       h('div.table-row', null,
-        this.tideEl ?? h('div.decor.teacup', { html: teacupSvg() }),
-        h('div.piles', null, drawStack, discards),
-        this.tideEl ? null : h('div.decor.candle', { html: candleSvg() }),
+        this.tideEl ?? tokens.left ?? (stall ? null : h('div.decor.teacup', { html: teacupSvg() })),
+        h('div.piles', null, drawStack, market, discards),
+        tokens.right ?? (this.tideEl || stall ? null : h('div.decor.candle', { html: candleSvg() })),
       ),
+      this.twists.arrowEl(),
       this.laidEl,
       h('i.rest-petal.a'), h('i.rest-petal.b'),
     );
@@ -183,13 +201,14 @@ export class Table {
   /** Starts or resumes play once the screen is on the page. */
   start(events: GameEvent[]): void {
     this.measure();
+    this.twists.setRound();
     this.ambientStop = startAmbient(this);
     if (this.fogged) {
       const stop = startFogAmbient(this);
       const prev = this.ambientStop;
       this.ambientStop = () => { prev(); stop(); };
     }
-    if (this.match.boss) {
+    if (this.match.boss || ascentGuardian(this.match) === 'nightshade') {
       const stop = startBossAmbient(this);
       const prev = this.ambientStop;
       this.ambientStop = () => { prev(); stop(); };
@@ -204,6 +223,7 @@ export class Table {
       activeTable = null;
       window.removeEventListener('resize', resize);
       this.cleanups.forEach((c) => c());
+      this.twists.close();
       this.ambientStop?.();
       setTension(false);
       setRate(1);
@@ -245,7 +265,7 @@ export class Table {
     const inSlot = this.slotIds();
     const hand = this.me.hand.filter((c) => !inSlot.has(c.id));
     const sort = this.match.ui.sort;
-    const rank = (c: Card) => (c.kind === 'wild' ? 100 : c.kind === 'skip' ? 200 : 0);
+    const rank = (c: Card) => (c.kind === 'wild' ? 100 : c.kind === 'skip' ? 200 : c.kind === 'reverse' ? 210 : c.kind === 'magpie' ? 220 : 0);
     const SUIT_ORDER = { rose: 0, moss: 1, moonstone: 2, honey: 3 };
     if (sort === 'number') {
       hand.sort((a, b) => rank(a) - rank(b) || (a.kind === 'num' && b.kind === 'num' ? a.num - b.num || SUIT_ORDER[a.suit] - SUIT_ORDER[b.suit] : a.id - b.id));
@@ -261,7 +281,7 @@ export class Table {
 
   /** Under the Thorned Crown, her groups never count as somewhere to hit. */
   hitTargets(card: Card): LaidGroup[] {
-    return this.game.groups.filter((g) => !this.isCrowned(g) && checkHit(g, card).ok);
+    return this.game.groups.filter((g) => !this.isCrowned(g) && checkHit(g, card, this.flower).ok);
   }
 
   isCrowned(g: LaidGroup): boolean {
@@ -272,19 +292,20 @@ export class Table {
   hintIds(): Set<number> {
     if (!app.save.settings.hints || this.me.laidDown || this.me.phase === null) return new Set();
     const inSlot = this.slotIds();
-    const hand = this.me.hand;
-    const ev = evaluate(tally(hand), this.me.phase, simpleUnseen(hand));
+    const view = this.twists.on ? observe(this.game, 0) : null;
+    const hand = view?.twists ? plainOwnHand(view) : this.me.hand;
+    const ev = evaluate(tally(hand), this.ownPhase!, simpleUnseen(hand, view?.twists));
     const used = usedCards(hand, ev.picks);
     for (const id of inSlot) used.delete(id);
     return used;
   }
 
   slotChecks() {
-    const phase = this.me.phase;
+    const phase = this.ownPhase;
     if (phase === null) return [];
     return PHASES[phase].map((req, i) => {
       const cards = this.match.ui.slots[i].map((id) => this.cardById(id)!).filter(Boolean);
-      return { req, cards, check: checkGroup(req, cards) };
+      return { req, cards, check: checkGroup(req, cards, undefined, this.flower) };
     });
   }
 
@@ -311,6 +332,7 @@ export class Table {
     this.renderPanel();
     this.renderHand();
     this.renderActions();
+    this.twists.render();
   }
 
   prevPts: number | null = null;
@@ -422,6 +444,7 @@ export class Table {
     this.discardEl.classList.toggle('invite', canTake);
     if (drawing) fx('ambient.pileInvite');
     this.discardEl.setAttribute('aria-label', topCard ? `Discard pile, top card ${cardEl(topCard).getAttribute('aria-label')}` : 'Discard pile');
+    if (this.twists.on) this.twists.renderPiles();
   }
 
   renderLaid(): void {
@@ -490,6 +513,7 @@ export class Table {
     const me = this.me;
     const seq = matchPhases(this.game);
     const phase = me.phase;
+    const own = this.ownPhase;
     const panel = this.panelEl;
     // Once she's down the panel compacts, but never during her lay-down moment.
     const compact = me.laidDown && !this.layingDown;
@@ -503,7 +527,7 @@ export class Table {
       for (const p of seq) {
         track.append(h('i', { class: me.completed.includes(p) || (me.laidDown && p === phase) ? 'done' : p === phase ? 'now' : '', 'data-p': p }));
       }
-      const req = h('b.req', { 'data-testid': 'requirement' }, phase === null ? 'Choose your phase' : phaseText(phase));
+      const req = h('b.req', { 'data-testid': 'requirement' }, own === null ? 'Choose your phase' : phaseText(own));
       const text = h('div.panel-text', null,
         compact ? h('div.req-row', null, req, h('span.laid-tag', { 'data-testid': 'laid-tag', html: `${icon('check')}<span>Laid down</span>` })) : req,
         track,
@@ -511,9 +535,9 @@ export class Table {
       const suggest = h('button.chip-btn.suggest', { 'data-testid': 'suggest', onclick: () => this.suggest() }, 'Suggest');
       const head = h('div.panel-head', null, this.medal, text, !compact && app.save.settings.hints ? suggest : null);
       panel.append(head);
-      if (phase !== null && !compact) {
-        const slots = h('div.slots', { class: PHASES[phase].length === 1 ? 'single' : '' });
-        PHASES[phase].forEach((req, i) => {
+      if (own !== null && !compact) {
+        const slots = h('div.slots', { class: PHASES[own].length === 1 ? 'single' : '' });
+        PHASES[own].forEach((req, i) => {
           const slot = h('button.slot', { 'data-slot': i, 'data-testid': `slot-${i}`, 'aria-label': groupLabel(req) },
             h('div.slot-cards'),
             h('div.slot-status'),
@@ -529,7 +553,7 @@ export class Table {
       const slot = panel.querySelector<HTMLElement>(`[data-slot="${i}"]`);
       if (!slot) return;
       const holder = slot.querySelector('.slot-cards') as HTMLElement;
-      const key = cards.map((c) => c.id).join(',');
+      const key = cards.map((c) => (c.kind === 'num' && c.growing ? `${c.id}:${c.num}` : c.id)).join(',');
       if (holder.dataset.key !== key) {
         holder.dataset.key = key;
         clear(holder);
@@ -587,12 +611,20 @@ export class Table {
     const hints = this.hintIds();
     for (const id of ids) {
       let el = this.handEls.get(id);
+      const card = this.cardById(id)!;
+      const face = faceKey(card);
+      if (el && el.dataset.face !== face) {
+        // A Seedling has grown, or a new flower is wild: the same card with a new face.
+        el.querySelector('.card:not(.deal-cover)')?.replaceWith(cardEl(card));
+        el.setAttribute('aria-label', cardEl(card).getAttribute('aria-label')!);
+        el.dataset.face = face;
+      }
       if (!el) {
-        const card = this.cardById(id)!;
         el = h('div.hc', { 'data-id': id }, cardEl(card));
         el.setAttribute('role', 'button');
         el.setAttribute('aria-label', cardEl(card).getAttribute('aria-label')!);
         el.dataset.testid = 'hand-card';
+        el.dataset.face = face;
         this.handEls.set(id, el);
         this.handEl.append(el);
       }
@@ -640,6 +672,7 @@ export class Table {
 
   ribbonText(): string {
     const g = this.game;
+    if (g.stage === 'draw' && g.stall && !g.tide?.high) return 'Your turn — pick a card or draw';
     if (g.stage === 'draw') return g.tide?.high && g.drawPile.length > 0 ? 'High tide — draw from the pile' : 'Your turn — draw a card';
     if (!this.me.laidDown) return 'Your turn — lay down or discard';
     const canHit = this.me.hand.some((c) => this.hitTargets(c).length > 0);
@@ -651,18 +684,27 @@ export class Table {
     const my = this.myTurn;
     const me = this.me;
     const passing = this.passing;
-    const next = BOTS[this.match.lineup[0]].name;
+    const after = nextSeat(g, 0);
+    const next = BOTS[this.match.lineup[after - 1]].name;
     this.ribbon.classList.toggle('show', my || passing);
     if (my) this.ribbon.textContent = this.ribbonText();
-    if (passing) this.ribbon.textContent = `The Current — choose a card for ${next}`;
+    if (passing) this.ribbon.textContent = `${g.gifting ? 'Parting Gift' : 'The Current'} — choose a card for ${next}`;
     const sel = this.selected.length === 1 ? this.cardById(this.selected[0]) : undefined;
     let label: string;
     let active = false;
-    let mode: 'lay' | 'hit' | 'discard' | 'pass' = 'lay';
+    let mode: 'lay' | 'hit' | 'discard' | 'pass' | 'swap' | 'magpie' = 'lay';
     if (passing) {
       label = `Pass to ${next}`;
       mode = 'pass';
       active = !!sel;
+    } else if (my && g.stage === 'draw' && sel?.kind === 'magpie') {
+      label = 'Send the Magpie';
+      mode = 'magpie';
+      active = magpieChoices(g).length > 0;
+    } else if (this.twists.swaps(sel).length > 0 && !(me.laidDown ? this.hitTargets(sel!).length > 0 : this.allSlotsReady())) {
+      label = 'Swap for a Wild';
+      mode = 'swap';
+      active = true;
     } else if (me.laidDown) {
       const hittable = sel ? this.hitTargets(sel).length > 0 : me.hand.some((c) => this.hitTargets(c).length > 0);
       if (hittable) { label = 'Hit'; mode = 'hit'; active = my && g.stage === 'play' && !!sel; }
@@ -697,6 +739,7 @@ export class Table {
     this.sortBtn.setAttribute('aria-label', `Sort: ${this.match.ui.sort === 'number' ? 'by number' : this.match.ui.sort === 'color' ? 'by color' : 'custom'}`);
     this.sortBtn.dataset.sort = this.match.ui.sort;
     this.refreshHitGlow();
+    this.twists.showSwaps(sel);
     this.tutorial.check();
   }
 
@@ -725,6 +768,7 @@ export class Table {
     this.bindPile(this.drawEl, 'pile');
     this.bindPile(this.discardEl, 'discard');
     if (this.underEl) this.bindPile(this.underEl, 'under');
+    this.twists.stall.forEach((el) => this.bindPile(el, 'stall'));
     this.bindHandDrag();
     this.root.addEventListener('pointerdown', () => this.onTapAnywhere());
   }
@@ -752,12 +796,12 @@ export class Table {
     this.breathing = null;
   }
 
-  bindPile(pile: HTMLElement, source: 'pile' | 'discard' | 'under'): void {
+  bindPile(pile: HTMLElement, source: DrawSource): void {
     let down: { x: number; y: number; id: number; time: number; moved: boolean; ghost: HTMLElement | null; held: boolean } | null = null;
     let holdTimer = 0;
     pile.addEventListener('pointerdown', (e) => {
       down = { x: e.clientX, y: e.clientY, id: e.pointerId, time: Date.now(), moved: false, ghost: null, held: false };
-      if (source !== 'pile') {
+      if (source === 'discard' || source === 'under') {
         holdTimer = window.setTimeout(() => {
           if (down && !down.moved) { down.held = true; historySheet(this); }
         }, 420);
@@ -772,8 +816,8 @@ export class Table {
         clearTimeout(holdTimer);
         if (this.myTurn && this.game.stage === 'draw') {
           const r = rectOf(pile);
-          const top = source === 'pile' ? null : this.game.discardPile[this.game.discardPile.length - (source === 'under' ? 2 : 1)];
-          const ghost = top && top.kind !== 'skip' ? cardEl(top) : backEl(this.match.back);
+          const top = source === 'pile' ? null : source === 'stall' ? this.game.stall?.find((c) => String(c.id) === pile.dataset.card) : this.game.discardPile[this.game.discardPile.length - (source === 'under' ? 2 : 1)];
+          const ghost = top && (source === 'stall' || top.kind !== 'skip') ? cardEl(top) : backEl(this.match.back);
           const host = rectOf(this.fxEl);
           ghost.classList.add('flyer', 'drag-ghost');
           ghost.style.cssText += `left:${r.left - host.left}px;top:${r.top - host.top}px;width:${r.width}px;height:${r.height}px`;
@@ -813,7 +857,7 @@ export class Table {
 
   cleanups: (() => void)[] = [];
 
-  tryDraw(source: 'pile' | 'discard' | 'under', pile: HTMLElement): void {
+  tryDraw(source: DrawSource, pile: HTMLElement): void {
     this.enqueue(async () => {
       if (!this.myTurn) {
         // On her opponent's turn a tap on the discard pile is not an error; it does nothing.
@@ -822,6 +866,10 @@ export class Table {
       if (this.game.stage !== 'draw') {
         if (source === 'discard') invalid(pile, 'You already drew this turn.');
         else invalid(pile, 'You already drew this turn.');
+        return;
+      }
+      if (source === 'stall') {
+        if (pile.dataset.card) await this.doAction({ type: 'draw', source, cardId: Number(pile.dataset.card) }, pile);
         return;
       }
       await this.doAction({ type: 'draw', source }, pile);
@@ -946,7 +994,7 @@ export class Table {
     this.panelEl.querySelectorAll('.slot').forEach((z) => z.classList.add(this.me.laidDown ? 'zone-dim' : 'zone-valid'));
     this.laidEl.querySelectorAll<HTMLElement>('.group').forEach((z) => {
       const g = this.game.groups.find((x) => x.id === Number(z.dataset.groupId));
-      const ok = my && this.me.laidDown && !!g && checkHit(g, card).ok;
+      const ok = my && !!g && ((this.me.laidDown && checkHit(g, card, this.flower).ok) || this.twists.swaps(card).some((s) => s.group === g));
       z.classList.toggle('zone-valid', ok);
       z.classList.toggle('zone-dim', !ok);
     });
@@ -976,6 +1024,8 @@ export class Table {
     }
     const gid = Number((zone as HTMLElement).dataset.groupId);
     this.selected = [id];
+    const wild = this.twists.swapAt(gid, x, this.cardById(id));
+    if (wild !== null) { this.twists.swap(id, gid, wild); return; }
     this.hitOn(gid, zone, x);
   }
 
@@ -1025,7 +1075,7 @@ export class Table {
       }
       return;
     }
-    const size = PHASES[this.me.phase!][index].size;
+    const size = PHASES[this.ownPhase!][index].size;
     const incoming = [...this.selected];
     if (ui.slots[index].length + incoming.length > size) {
       invalid(slot, `This group only takes ${size} cards.`);
@@ -1034,6 +1084,10 @@ export class Table {
     const cards = incoming.map((id) => this.cardById(id));
     if (cards.some((c) => c?.kind === 'skip')) {
       invalid(slot, "Skips can't be part of a group.");
+      return;
+    }
+    if (cards.some((c) => c?.kind === 'reverse' || c?.kind === 'magpie')) {
+      invalid(slot, "That card can't be part of a group.");
       return;
     }
     const from = incoming.map((id) => this.handEls.get(id)).filter(Boolean).map((el) => rectOf(el!));
@@ -1060,7 +1114,7 @@ export class Table {
   suggest(): void {
     const btn = this.panelEl.querySelector('.suggest');
     if (this.me.laidDown || this.me.phase === null) return;
-    const plan = findArrangement(this.me.hand, this.me.phase);
+    const plan = findArrangement(this.me.hand, this.ownPhase!, this.flower);
     if (!plan) {
       invalid(btn, 'No full arrangement yet.');
       return;
@@ -1078,6 +1132,7 @@ export class Table {
     const mode = this.primaryBtn.dataset.mode;
     if (this.passing) { this.passCard(); return; }
     if (!this.myTurn) return;
+    if (mode === 'magpie') { this.twists.sendMagpie(this.selected[0]); return; }
     if (this.game.stage === 'draw') {
       invalid(this.primaryBtn, 'You need to draw first.');
       return;
@@ -1097,6 +1152,12 @@ export class Table {
     const sel = this.selected.length === 1 ? this.selected[0] : null;
     if (sel === null) {
       invalid(this.primaryBtn, 'Select one card first.');
+      return;
+    }
+    if (mode === 'swap') {
+      const ways = this.twists.swaps(this.cardById(sel));
+      if (ways.length === 1) this.twists.swap(sel, ways[0].group.id, ways[0].wildId);
+      else tooltip(this.laidEl, 'Tap a glowing Wild.');
       return;
     }
     if (mode === 'discard') { this.onDiscardRequest(sel, this.primaryBtn); return; }
@@ -1121,6 +1182,8 @@ export class Table {
     const el = this.laidEl.querySelector(`[data-group-id="${id}"]`);
     if (this.game.current !== 0 || this.game.stage === 'pass') return;
     if (this.game.stage === 'draw') { invalid(el, 'You need to draw first.'); return; }
+    const wild = this.selected.length === 1 ? this.twists.swapAt(id, e.clientX, this.cardById(this.selected[0])) : null;
+    if (wild !== null) { this.twists.swap(this.selected[0], id, wild); return; }
     if (!this.me.laidDown) { invalid(el, 'Lay down your phase before hitting.'); return; }
     if (this.selected.length !== 1) { invalid(el, 'Select one card first.'); return; }
     const group = this.game.groups.find((g) => g.id === id);
@@ -1157,10 +1220,10 @@ export class Table {
     if (!card || !group) return;
     if (this.isCrowned(group)) { this.thornBlock(el); return; }
     const action: Action = { type: 'hit', cardId, groupId };
-    if ((group.type === 'run' || group.type === 'colorRun') && card.kind === 'wild' && x !== null) {
-      // A Wild goes on the end nearest the tap, when that end has room.
-      const check = checkHit(group, card);
-      if (check.ok) {
+    if ((group.type === 'run' || group.type === 'colorRun') && x !== null) {
+      // A Wild, or any card that fits both ends, goes on the end nearest the tap, when that end has room.
+      const check = checkHit(group, card, this.flower);
+      if (check.ok && (card.kind === 'wild' || check.ends.length > 1)) {
         const r = rectOf(el);
         const want: 'low' | 'high' = x < r.left + r.width / 2 ? 'low' : 'high';
         action.end = check.ends.includes(want) ? want : check.ends[0];
@@ -1241,9 +1304,9 @@ export class Table {
   /** Remembers where the moving cards are, before the state changes. */
   captureFrom(action: Action): Map<number, DOMRect> {
     const out = new Map<number, DOMRect>();
-    if (action.type === 'discard' || action.type === 'hit' || action.type === 'pass') {
-      const el = this.handEls.get(action.cardId);
-      if (el) out.set(action.cardId, rectOf(el.querySelector('.card')!));
+    if (action.type === 'discard' || action.type === 'hit' || action.type === 'pass' || action.type === 'swapWild' || action.type === 'magpie' || (action.type === 'useMedallion' && action.cardId !== undefined)) {
+      const el = this.handEls.get(action.cardId!);
+      if (el) out.set(action.cardId!, rectOf(el.querySelector('.card')!));
     } else if (action.type === 'layDown') {
       for (const g of action.groups) {
         for (const id of g.cardIds) {
@@ -1268,6 +1331,8 @@ export class Table {
     }
     for (const e of events) {
       if (e.type === 'draw' && e.seat === 0 && !ui.order.includes(e.card.id)) ui.order.push(e.card.id);
+      if ((e.type === 'swap' || e.type === 'magpie') && e.seat === 0) ui.order.push(e.type === 'swap' ? e.wild.id : e.card.id);
+      if (e.type === 'medallion' && (e.id === 'carrot' || e.id === 'shell')) ui.order.push(...(e.cards ?? []).map((c) => c.id).filter((id) => !ui.order.includes(id)));
       if (e.type === 'passed') ui.order.push(...e.moves.filter((m) => m.to === 0).map((m) => m.card.id));
       if (e.type === 'roundStart') { ui.slots = ui.slots.map(() => []); }
     }
@@ -1280,7 +1345,7 @@ export class Table {
   }
 
   syncSlotShape(): void {
-    const phase = this.game.players[0].phase;
+    const phase = this.ownPhase;
     const size = phase === null || this.game.players[0].laidDown ? 0 : PHASES[phase].length;
     const ui = this.match.ui;
     while (ui.slots.length < size) ui.slots.push([]);
@@ -1310,18 +1375,22 @@ export class Table {
         this.handDimmed = false;
         this.syncTension();
         showTide(this);
+        this.twists.setRound();
+        // A new flower changes how the top cards look, even one that hasn't moved.
+        if (this.twists.on) for (const pile of [this.discardEl, this.underEl, ...this.twists.stall]) if (pile) { pile.dataset.top = '__'; pile.dataset.card = '__'; }
         this.dealing = true;
         this.render();
         await dealAnimation(this);
         this.dealing = false;
         if (e.startSkip) noteToast('The first card is a Skip.');
+        await this.twists.roundOpens();
         this.nearWinLine();
         break;
       }
       case 'phaseChosen': break;
       case 'tide': await tideMoment(this, e.high); break;
       case 'passStart': fx('tide.pass'); break;
-      case 'passed': await currentMoment(this, e); break;
+      case 'passed': await currentMoment(this, e); await this.twists.teachHand(); break;
       case 'turnStart': {
         this.setActiveChip();
         showTide(this);
@@ -1369,7 +1438,12 @@ export class Table {
       }
       case 'hit': await hitMoment(this, e.seat, e.card, e.groupId); break;
       case 'discard': await this.presentDiscard(e); break;
+      case 'stall': case 'grow': case 'magpie': case 'swap': case 'reverse': case 'cocoa': case 'prizeWon': case 'medallion':
+        await this.twists.present(e);
+        break;
       case 'skipPlayed': {
+        // Briar's Thimble turned it aside, and says so itself.
+        if (e.missed) break;
         if (e.seat === 0) {
           await skipOnBotMoment(this, e.target);
           this.say(e.target, 'skipped');
@@ -1416,14 +1490,15 @@ export class Table {
   }
 
   async presentDraw(e: Extract<GameEvent, { type: 'draw' }>): Promise<void> {
-    const source = e.source === 'pile' ? this.drawEl : e.source === 'under' ? this.underEl! : this.discardEl;
+    const slot = e.source === 'stall' ? this.twists.takeFrom(e.card.id) : null;
+    const source = slot ?? (e.source === 'pile' ? this.drawEl : e.source === 'under' ? this.underEl! : this.discardEl);
     const from = rectOf(source);
     const opening = from;
     const taken = e.source !== 'pile';
     if (e.seat === 0) {
-      fx(e.source === 'pile' ? 'card.draw' : 'card.takeDiscard');
-      sfx(e.source === 'pile' ? 'draw' : 'takeDiscard');
-      if (taken) {
+      fx(slot ? 'twist.stall' : e.source === 'pile' ? 'card.draw' : 'card.takeDiscard');
+      sfx(slot ? 'stallPick' : e.source === 'pile' ? 'draw' : 'takeDiscard');
+      if (taken && !slot) {
         burst(from.left + from.width / 2, from.top + from.height / 2, 7, ['petal'], 60);
         this.match.lineup.forEach((_, i) => this.say(i + 1, 'humanTakesDiscard'));
       }
@@ -1440,15 +1515,19 @@ export class Table {
       fx('card.drop');
       this.renderActions();
       this.tutorial.check();
+      await this.twists.refill();
+      await this.twists.teachCard(e.card);
     } else {
       this.renderPiles();
       const to = rectOf(this.chips[e.seat]);
       const target = { left: to.left + to.width / 2 - from.width * 0.25, top: to.top + to.height / 2 - from.height * 0.25, width: from.width * 0.5, height: from.height * 0.5 };
-      if (taken) { sfx('takeDiscard', { quiet: 0.6 }); this.say(e.seat, 'takesDiscard'); }
+      if (slot) sfx('stallPick', { quiet: 0.6 });
+      else if (taken) { sfx('takeDiscard', { quiet: 0.6 }); this.say(e.seat, 'takesDiscard'); }
       else sfx('draw', { quiet: 0.5 });
       fx(e.source === 'pile' ? 'card.draw' : 'card.takeDiscard');
       await flyCard(this, taken ? e.card : null, from, target, false, 240);
       this.renderChips();
+      await this.twists.refill();
     }
   }
 
@@ -1516,6 +1595,7 @@ export class Table {
       }
       if (g.current === 0) {
         this.render();
+        this.twists.openLily();
         this.scheduleBreathing();
         this.autoHook?.();
         return;
@@ -1607,12 +1687,15 @@ export class Table {
       const seat = i + 1;
       const won = this.game.winners.includes(seat);
       this.setFace(seat, won ? 'happy' : 'sad');
+      // A Guardian of the new Tower has their last word on the result.
+      if (seat === this.crownSeat && ascentGuardian(finished)) return;
       if (bot === 'nightshade' || (bot === 'lunaria' && isLunariaBoss(finished)) || (bot === 'marisol' && isMarisolBoss(finished))) this.say(seat, won ? 'wins' : 'loses', true);
       else this.say(seat, won ? 'wins' : 'loses', won);
     });
     await pause(finished.boss || isLunariaBoss(finished) || isMarisolBoss(finished) ? 1600 : 700);
     if (!this.alive) return;
     if (summary.tower) { towerResult(this, finished, summary); return; }
+    if (summary.ascent) { ascentResult(this, finished, summary); return; }
     showMatchEnd(this, finished, summary);
     this.autoHook?.();
   }
@@ -1629,7 +1712,7 @@ export class Table {
   }
 
   syncTension(): void {
-    if (!this.match.boss && !isLunariaBoss(this.match) && !isMarisolBoss(this.match) && !towerGuardian(this.match)) return;
+    if (!this.match.boss && !isLunariaBoss(this.match) && !isMarisolBoss(this.match) && !towerGuardian(this.match) && !ascentGuardian(this.match)) return;
     // Map 1's rule, also at Lunaria's table: the tension layer joins once anyone reaches the last two phases.
     // A Tower floor's list is three long, so there it joins on Phase 3, its final phase.
     const list = this.game.phases;
@@ -1720,6 +1803,7 @@ export class Table {
       closeAllSheets();
       // A Tower floor forfeited is a floor lost: its result shows, as after any loss.
       if (summary.tower) { this.alive = false; towerResult(this, finished, summary); return; }
+      if (summary.ascent) { this.alive = false; ascentResult(this, finished, summary); return; }
       show(journey(), mapMusic());
     }, 'Keep playing');
   }

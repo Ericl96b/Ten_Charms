@@ -27,6 +27,8 @@ const TABS: { id: UnlockType | 'charms'; label: string }[] = [
 const fromGlade = (u: Unlockable) => u.req.kind === 'glade' || u.req.kind === 'gladeStars';
 /** And from Mermaid Cove. */
 const fromCove = (u: Unlockable) => u.req.kind === 'cove' || u.req.kind === 'coveStars';
+/** And from Sable's stall, once she has been up the Tower. */
+const fromStall = (u: Unlockable) => u.req.kind === 'stall';
 
 export function collectionScreen(): HTMLElement {
   let tab: UnlockType | 'charms' = 'back';
@@ -62,11 +64,13 @@ export function collectionScreen(): HTMLElement {
       return;
     }
     const items = UNLOCKABLES.filter((x) => x.type === tab);
-    body.append(itemGrid(items.filter((u) => !fromGlade(u) && !fromCove(u))));
+    body.append(itemGrid(items.filter((u) => !fromGlade(u) && !fromCove(u) && !fromStall(u))));
     const gladeItems = items.filter(fromGlade);
     if (glade && gladeItems.length > 0) body.append(h('h2.sec.glade-sec', null, 'Moonlit Glade'), itemGrid(gladeItems));
     const coveItems = items.filter(fromCove);
     if (cove && coveItems.length > 0) body.append(h('h2.sec.glade-sec', null, 'Mermaid Cove'), itemGrid(coveItems));
+    const stallItems = items.filter(fromStall);
+    if (app.save.ascent && stallItems.length > 0) body.append(h('h2.sec.glade-sec', null, 'The Tower'), itemGrid(stallItems));
   };
 
   const itemGrid = (list: Unlockable[]): HTMLElement => {

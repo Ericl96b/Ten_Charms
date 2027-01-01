@@ -1,5 +1,6 @@
 // How to Play: the rules in plain, friendly language.
 import { phaseNumber, phaseSequence, phaseText } from '../../engine/phases.ts';
+import { MEDALLION_LIMIT, PACKET_INFO, RULE_SETS } from '../../meta/ascent-data.ts';
 import { coveOpen, crossroadsOpen, gladeOpen } from '../../meta/progress.ts';
 import { app, persist } from '../app.ts';
 import { cardEl, icon } from '../art.ts';
@@ -44,9 +45,26 @@ function coveSection(sec: (title: string, ...body: (HTMLElement | string)[]) => 
   return el;
 }
 
-/** The Tower, in exactly the words of TOWER_SPEC.md §11.4. Shown once the Crossroads is open. */
-function towerSection(sec: (title: string, ...body: (HTMLElement | string)[]) => HTMLElement): HTMLElement {
+/** The Tower. Its rules, cards and medallions come from the lists the game itself uses. Shown once the Crossroads is open. */
+function ascentSection(sec: (title: string, ...body: (HTMLElement | string)[]) => HTMLElement): HTMLElement {
+  const list = (items: [string, string][]) => h('ul.how-list', null, items.map(([name, text]) => h('li', null, h('b', null, name), h('span', null, text))));
   const el = sec('The Tower',
+    'Climb as high as you can. Each floor is a short match of three phases against one, two or three others. Against one, win the match. Against more, finish in the top two.',
+    'You start each climb with three hearts, and losing a floor costs one. When the last is gone, the climb ends. Your best floor is kept forever.',
+    h('p', null, h('b', null, 'Every ten floors'), ' bring a new rule and a new Guardian. Tap the path on the Tower to see who is waiting. Guardians wear the Thorned Crown, so no one can add to their groups. Finish ahead of the Guardian to win back a heart and plant a new kind of card.'),
+    list(Object.values(RULE_SETS).map((r) => [r.name, r.line])),
+    h('p', null, h('b', null, 'Planted cards'), ' join the deck for everyone until the climb ends, four at a time.'),
+    list(Object.values(PACKET_INFO).map((p) => [p.name, p.text])),
+    h('p', null, h('b', null, 'Medallions'), ` are yours alone. Choose one after the third, sixth and ninth floor of every ten, and carry up to ${MEDALLION_LIMIT}. At the table, tap them beside your score to see what they do and use them.`),
+    h('p', null, h('b', null, 'Petals'), " come from every phase, floor and Guardian, and you keep them when a climb ends. Spend them at Sable's stall."),
+  );
+  el.dataset.testid = 'ascent-howto';
+  return el;
+}
+
+/** The classic Tower, up the Secret Stair, in exactly the words of TOWER_SPEC.md §11.4. Shown once the Crossroads is open. */
+function towerSection(sec: (title: string, ...body: (HTMLElement | string)[]) => HTMLElement): HTMLElement {
+  const el = sec('The Secret Stair',
     'Climb as high as you can. Each floor is a short match of three phases, drawn at random from every phase in the game and played easiest first. Win the match to climb to the next floor.',
     'You start each climb with three hearts. Lose a floor and you lose a heart, then try that floor again with new phases. When your last heart is gone, the climb ends.',
     'Every tenth floor is a Guardian floor. The Guardian wears the Thorned Crown, so no one can add to their groups. Beat the Guardian to win back a heart.',
@@ -86,6 +104,7 @@ export function howToPlay(onClose: () => void): void {
         'A Skip makes someone miss their next turn. Discard it and choose who. Skips can\'t go in groups, and they can\'t be picked up.',
       ),
       gladeOpen(app.save) ? moonlitSection(sec) : null,
+      crossroadsOpen(app.save) ? ascentSection(sec) : null,
       crossroadsOpen(app.save) ? towerSection(sec) : null,
       coveOpen(app.save) ? coveSection(sec) : null,
       sec('Your turn',

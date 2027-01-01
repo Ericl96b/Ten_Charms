@@ -52,9 +52,9 @@ export async function tideMoment(t: Table, high: boolean): Promise<void> {
   banner.remove();
 }
 
-/** Every card moves one seat to the left at once. Only her own two are shown face up. */
+/** Every card moves one seat along at once: the Current, or a Parting Gift. Only her own two are shown face up. */
 export async function currentMoment(t: Table, e: Extract<GameEvent, { type: 'passed' }>): Promise<void> {
-  fx('tide.current');
+  fx(e.gift ? 'twist.gift' : 'tide.current');
   sfx('takeDiscard');
   const received = e.moves.find((m) => m.to === 0)!;
   const pile = rectOf(t.drawEl);

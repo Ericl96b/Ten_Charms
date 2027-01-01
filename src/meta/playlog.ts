@@ -3,7 +3,8 @@
 import type { GameEvent, GameState } from '../engine/types.ts';
 import { MAX_ROUNDS, playerCode, type ClimbNote, type MatchNote, type NoteHead, type ProgressNote, type RoundNote } from './playnote.ts';
 import type { MatchSummary } from './progress.ts';
-import type { SaveData, SavedMatch, TowerClimb } from './save.ts';
+import type { AscentEnd } from './ascent.ts';
+import type { AscentClimb, SaveData, SavedMatch, TowerClimb } from './save.ts';
 import { guardianOf, isGuardianFloor, type ClimbEnd } from './tower.ts';
 
 /** What a match in progress has gathered so far. It carries over a reload. */
@@ -32,7 +33,7 @@ export function startLog(match: SavedMatch, id: string, complete: boolean): Matc
 }
 
 /** Moves the climb's log on to the attempt now starting. */
-export function joinClimb(before: ClimbLog | null, climb: TowerClimb, id: string): ClimbLog {
+export function joinClimb(before: ClimbLog | null, climb: TowerClimb | AscentClimb, id: string): ClimbLog {
   if (!before || climb.floor < before.floor) {
     const fresh = climb.floor === 1 && climb.run.floorsCleared === 0 && climb.hearts === 3;
     return { id, floor: climb.floor, attempt: fresh ? 1 : null, ms: 0, complete: fresh };
@@ -103,10 +104,28 @@ export function matchNote(head: NoteHead, log: MatchLog, match: SavedMatch, s: M
       heartsAfter: s.tower.heartsAfter,
     };
   }
+  // Everything here comes from the match itself, never from the floor's number: these Guardians are drawn.
+  if (s.ascent && climb) {
+    note.ascent = {
+      climb: climb.id,
+      floor: s.ascent.floor,
+      attempt: climb.attempt,
+      phases: (game.phases ?? []).slice(),
+      rule: (['swap', 'flower', 'market', 'gift'] as const).find((k) => r[k]) ?? 'none',
+      guardian: s.ascent.guardian,
+      place: s.ascent.place,
+      cleared: s.ascent.cleared,
+      packets: (r.packets ?? []).slice(),
+      medallions: (r.medallions ?? []).slice(),
+      petals: s.ascent.petals.total + s.ascent.planted,
+      heartsBefore: s.ascent.heartsBefore,
+      heartsAfter: s.ascent.heartsAfter,
+    };
+  }
   return note;
 }
 
-export function climbNote(head: NoteHead, climb: ClimbLog, end: ClimbEnd, ended: 'hearts' | 'choice'): ClimbNote {
+export function climbNote(head: NoteHead, climb: ClimbLog, end: ClimbEnd | AscentEnd, ended: 'hearts' | 'choice'): ClimbNote {
   return {
     ...head,
     kind: 'climb',
@@ -119,6 +138,7 @@ export function climbNote(head: NoteHead, climb: ClimbLog, end: ClimbEnd, ended:
     newBest: end.newBest,
     minutes: toMinutes(climb.ms),
     complete: climb.complete,
+    ...('packets' in end ? { ascent: { petals: end.run.petals, medallions: end.medallions.slice(), packets: end.packets.slice(), beaten: end.guardians.slice() } } : {}),
   };
 }
 
@@ -137,6 +157,16 @@ export function progressNote(head: NoteHead, save: SaveData): ProgressNote {
       guardians: save.tower.totals.guardiansBeaten,
       history: save.tower.history.slice(0, 50).map((c) => [c.floor, Math.round(c.endedAt / 1000)]),
     },
+    ...(save.ascent && save.ascent.totals.climbs > 0 ? {
+      ascent: {
+        best: save.ascent.best,
+        climbs: save.ascent.totals.climbs,
+        cleared: save.ascent.totals.floorsCleared,
+        guardians: save.ascent.totals.guardiansBeaten,
+        petals: save.ascent.petals,
+        history: save.ascent.history.slice(0, 50).map((c): [number, number] => [c.floor, Math.round(c.endedAt / 1000)]),
+      },
+    } : {}),
     stats: {
       played: stats.played, won: stats.won, streak: stats.streak, bestStreak: stats.bestStreak, phases: stats.phases, fewestRounds: stats.fewestRounds,
       wentOut: stats.wentOut, skipsPlayed: stats.skipsPlayed, timesSkipped: stats.timesSkipped, wildsUsed: stats.wildsUsed,

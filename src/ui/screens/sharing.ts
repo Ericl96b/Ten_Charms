@@ -64,7 +64,8 @@ const SHARED = [
   'Each match you finish or forfeit: when, who you played, the rules, and your settings for hints and speed',
   'How it went: who won, the scores, your stars, and how long you played',
   'Each round: the phases, who went out, and your turns and points',
-  'In the Tower: the floor, your hearts, and how each climb ends',
+  'In either Tower: the floor, your hearts, and how each climb ends',
+  'In the new Tower: its rule, cards and Guardian, your medallions and your petals',
   'Once, when you say yes: your stars, stats and past climbs',
 ];
 
